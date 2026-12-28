@@ -24,7 +24,6 @@
     .label { font-size: 0.85rem; color: #94a3b8; font-weight: 600; margin: 10px 0 6px; }
     input { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid #334155; background: #0f1115; color: #fff; font-size: 1rem; margin-bottom: 10px; transition: border-color 0.2s, box-shadow 0.2s; }
     input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.25); }
-    input:disabled { opacity: 0.5; cursor: not-allowed; background: #1e2430; }
     button {
       width: 100%; padding: 13px; border: none; border-radius: 12px; background: #6366f1; color: #fff;
       font-weight: 700; font-size: 1rem; cursor: pointer;
@@ -63,8 +62,6 @@
     }
     .opt-btn:hover::before, .opt-btn.active::before { opacity: 1; }
     .opt-btn:hover, .opt-btn.active { color: #fff; transform: scale(1.03); }
-
-    /* Animazione lucente stile intro Disney+ */
     .opt-btn::after {
       content: "";
       position: absolute;
@@ -76,48 +73,28 @@
       transform: skewX(-20deg);
       z-index: -1;
     }
-    .opt-btn:hover::after {
-      animation: sheenSweep 0.75s ease forwards;
-    }
-    @keyframes sheenSweep {
-      to { left: 140%; }
-    }
+    .opt-btn:hover::after { animation: sheenSweep 0.75s ease forwards; }
+    @keyframes sheenSweep { to { left: 140%; } }
 
-    /* Categorie */
-    .opt-marvel::before { background: linear-gradient(135deg, #991b1b, #e11d48, #7f1d1d); background-size: 200% 200%; }
+    .opt-marvel::before { background: linear-gradient(135deg, #991b1b, #e11d48, #7f1d1d); }
     .opt-marvel:hover, .opt-marvel.active { border-color: #f43f5e; box-shadow: 0 0 18px rgba(225, 29, 72, 0.55); animation: marvelPulse 1.4s ease infinite; }
-    @keyframes marvelPulse {
-      0%, 100% { filter: brightness(1); }
-      50% { filter: brightness(1.22); }
-    }
-
-    .opt-disney::before { background: linear-gradient(135deg, #1d4ed8, #06b6d4, #1e3a8a); background-size: 200% 200%; }
+    @keyframes marvelPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.22); } }
+    .opt-disney::before { background: linear-gradient(135deg, #1d4ed8, #06b6d4, #1e3a8a); }
     .opt-disney:hover, .opt-disney.active { border-color: #38bdf8; box-shadow: 0 0 18px rgba(56, 189, 248, 0.55); }
-
-    .opt-starwars::before { background: linear-gradient(135deg, #1c1917, #854d0e, #ca8a04); background-size: 200% 200%; }
+    .opt-starwars::before { background: linear-gradient(135deg, #1c1917, #854d0e, #ca8a04); }
     .opt-starwars:hover, .opt-starwars.active { border-color: #facc15; box-shadow: 0 0 18px rgba(250, 204, 21, 0.55); color: #fef08a; }
-
-    /* Difficoltà: Verde / Giallo / Rosso */
     .opt-easy::before { background: linear-gradient(135deg, #15803d, #22c55e); }
     .opt-easy:hover, .opt-easy.active { border-color: #4ade80; box-shadow: 0 0 18px rgba(34, 197, 94, 0.55); }
-
     .opt-medium::before { background: linear-gradient(135deg, #a16207, #eab308); }
     .opt-medium:hover, .opt-medium.active { border-color: #facc15; box-shadow: 0 0 18px rgba(234, 179, 8, 0.55); }
-
     .opt-hard::before { background: linear-gradient(135deg, #991b1b, #ef4444); }
     .opt-hard:hover, .opt-hard.active { border-color: #f87171; box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
-
-    /* Round */
     .opt-round::before { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
     .opt-round:hover, .opt-round.active { border-color: #818cf8; box-shadow: 0 0 15px rgba(99, 102, 241, 0.5); }
-
-    /* Modalità immagine */
     .opt-blur::before { background: linear-gradient(135deg, #334155, #6366f1); }
     .opt-blur:hover, .opt-blur.active { border-color: #a5b4fc; box-shadow: 0 0 16px rgba(129, 140, 248, 0.5); }
-
     .opt-pixel::before { background: repeating-linear-gradient(45deg, #0f172a, #0f172a 6px, #312e81 6px, #312e81 12px); }
     .opt-pixel:hover, .opt-pixel.active { border-color: #c084fc; box-shadow: 0 0 16px rgba(192, 132, 252, 0.5); }
-
     .opt-clear::before { background: linear-gradient(135deg, #0284c7, #38bdf8); }
     .opt-clear:hover, .opt-clear.active { border-color: #7dd3fc; box-shadow: 0 0 16px rgba(56, 189, 248, 0.55); }
 
@@ -136,21 +113,108 @@
     .tile-front { background: #0a0c10; border: 1px solid rgba(255, 255, 255, 0.04); }
     .tile-back { transform: rotateY(180deg); background-repeat: no-repeat; }
 
-    /* Caselle lettere del titolo corto con flip 3D per indizi */
-    .word-boxes-wrap { position: relative; margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; padding: 8px 4px; cursor: text; }
+    /* Caselle lettere del titolo corto (scrittura diretta senza casella testo visibile) */
+    .word-boxes-wrap {
+      position: relative;
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 4px;
+      padding: 10px 6px;
+      cursor: text;
+      border-radius: 12px;
+      background: rgba(15, 17, 21, 0.6);
+      border: 1px solid #262c38;
+    }
     .word-group { display: flex; gap: 4px; margin: 0 5px; }
-    .letter-slot { width: 26px; height: 34px; perspective: 500px; }
+    .letter-slot { width: 28px; height: 36px; perspective: 500px; }
     .letter-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
     .letter-inner.flipped { transform: rotateY(180deg); }
     .letter-front, .letter-back {
       position: absolute; inset: 0; border-radius: 6px; display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 1rem; text-transform: uppercase; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      font-weight: 800; font-size: 1.05rem; text-transform: uppercase; backface-visibility: hidden; -webkit-backface-visibility: hidden;
     }
     .letter-front { background: #0f1115; border: 1.5px solid #334155; color: #f8fafc; }
     .letter-front.filled { border-color: #6366f1; background: #1e1b4b; }
-    .letter-front.cursor { border-color: #818cf8; box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.45); }
-    .letter-back { transform: rotateY(180deg); background: #422006; border: 1.5px solid #facc15; color: #fde047; }
+    .letter-front.cursor {
+      border-color: #818cf8;
+      box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.55);
+      animation: cursorBlink 1s ease infinite;
+    }
+    @keyframes cursorBlink {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.6); }
+      50% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.15); }
+    }
+    /* Indizio a tempo (giallo) */
+    .letter-back.hint-back { transform: rotateY(180deg); background: #422006; border: 1.5px solid #facc15; color: #fde047; }
+    /* Lettera indovinata dal giocatore in un tentativo sbagliato (verde luminoso!) */
+    .letter-back.matched-back {
+      transform: rotateY(180deg);
+      background: #14532d;
+      border: 1.5px solid #4ade80;
+      color: #86efac;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.6);
+    }
     .letter-sep { display: flex; align-items: center; justify-content: center; min-width: 10px; font-weight: 800; color: #94a3b8; font-size: 1rem; }
+
+    /* Input completamente nascosto per scrivere subito da tastiera */
+    .hidden-typing-input {
+      position: fixed;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
+      left: -9999px;
+      top: -9999px;
+    }
+
+    /* Podio finale (3° sinistra, 1° centro alto, 2° destra) */
+    .podium {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 10px;
+      margin: 18px 0 20px;
+      min-height: 170px;
+    }
+    .podium-col {
+      flex: 1;
+      max-width: 130px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: cardIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .podium-col.first { animation-delay: 0.25s; }
+    .podium-col.second { animation-delay: 0.12s; }
+    .podium-col.third { animation-delay: 0.02s; }
+    .podium-name {
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-align: center;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+    .podium-score {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+    .podium-block {
+      width: 100%;
+      border-radius: 12px 12px 4px 4px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 10px;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #0f1115;
+    }
+    .podium-block.p1 { height: 118px; background: linear-gradient(180deg, #fde047, #eab308); box-shadow: 0 0 22px rgba(250, 204, 21, 0.35); }
+    .podium-block.p2 { height: 86px; background: linear-gradient(180deg, #e2e8f0, #94a3b8); }
+    .podium-block.p3 { height: 60px; background: linear-gradient(180deg, #fdba74, #c2410c); }
 
     .badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.75); padding: 5px 10px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; z-index: 5; }
     .hint { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.75); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; color: #fde047; z-index: 5; animation: cardIn 0.3s ease; }
@@ -242,7 +306,7 @@
         <div class="row">
           <div>Stanza: <strong id="topCode"></strong></div>
           <span class="pill" id="topCategory"></span>
-          <div>Round <strong id="topRound"></strong></div>
+          <div id="topRoundWrap">Round <strong id="topRound"></strong></div>
         </div>
       </div>
 
@@ -269,7 +333,8 @@
           </div>
         </div>
 
-        <div id="wordBoxes" class="word-boxes-wrap" title="Clicca qui e scrivi il titolo"></div>
+        <!-- Solo le caselle: scrivi direttamente con la tastiera -->
+        <div id="wordBoxes" class="word-boxes-wrap" title="Scrivi il titolo del film"></div>
 
         <div id="revealBox" class="hidden" style="margin-top:10px; text-align:center;">
           <div id="revealLabel" style="color:#94a3b8; font-size:0.85rem;">Il film era:</div>
@@ -277,7 +342,7 @@
         </div>
 
         <form id="guessForm" style="margin-top:10px;">
-          <input id="guessInput" type="text" placeholder="Scrivi il titolo (riempie le caselle sopra)..." autocomplete="off" />
+          <input id="guessInput" class="hidden-typing-input" type="text" autocomplete="off" />
           <button id="guessBtn" type="submit">Invia risposta</button>
           <button id="skipBtn" type="button" class="skip-btn">Salta film (0/1)</button>
         </form>
@@ -286,8 +351,9 @@
       </div>
 
       <div id="endPanel" class="card hidden" style="text-align:center;">
-        <h2 style="margin:0 0 6px;">Partita finita! 🏆</h2>
-        <p class="sub">Ecco la classifica finale</p>
+        <h2 style="margin:0 0 4px;">Partita finita! 🏆</h2>
+        <p class="sub" style="margin-bottom:4px;">Ecco il podio finale</p>
+        <div id="podium" class="podium"></div>
         <button id="restartBtn">Gioca ancora</button>
       </div>
 
@@ -338,11 +404,25 @@
     bindOptGroup('roundsGroup', val => { state.selectedRounds = Number(val); });
     bindOptGroup('modeGroup', val => { state.selectedMode = val; });
 
-    $('wordBoxes').onclick = () => {
-      if (!$('guessInput').disabled && state.room && state.room.state === 'playing') {
-        $('guessInput').focus();
+    function focusTypingInput() {
+      const canType = state.room && state.room.state === 'playing' && state.room.me && !state.room.me.guessedThisRound && !state.wrongCooldown;
+      if (canType) {
+        $('guessInput').focus({ preventScroll: true });
       }
-    };
+    }
+
+    // Anche cliccando sulle caselle o ovunque nella finestra di gioco si rimette il focus
+    $('wordBoxes').onclick = focusTypingInput;
+    document.addEventListener('keydown', (e) => {
+      if (!state.room || state.room.state !== 'playing') return;
+      if (state.room.me && state.room.me.guessedThisRound) return;
+      if (state.wrongCooldown) return;
+      if (document.activeElement !== $('guessInput')) {
+        if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') {
+          focusTypingInput();
+        }
+      }
+    });
 
     $('guessInput').addEventListener('input', () => {
       if (state.room && state.room.movie) {
@@ -380,7 +460,7 @@
           front.className = 'letter-front';
 
           const back = document.createElement('div');
-          back.className = 'letter-back';
+          back.className = 'letter-back hint-back';
 
           inner.appendChild(front);
           inner.appendChild(back);
@@ -409,8 +489,14 @@
         const front = slot.querySelector('.letter-front');
         const back = slot.querySelector('.letter-back');
 
-        if (item.type === 'hint') {
+        if (item.type === 'matched') {
           back.textContent = item.char;
+          back.className = 'letter-back matched-back';
+          inner.classList.add('flipped');
+          typedCursor++;
+        } else if (item.type === 'hint') {
+          back.textContent = item.char;
+          back.className = 'letter-back hint-back';
           inner.classList.add('flipped');
           typedCursor++;
         } else {
@@ -422,6 +508,29 @@
           typedCursor++;
         }
       });
+    }
+
+    function renderPodium(players) {
+      const p1 = players[0] || null;
+      const p2 = players[1] || null;
+      const p3 = players[2] || null;
+
+      const col = (p, rankClass, blockClass, medal) => {
+        if (!p) return `<div class="podium-col ${rankClass}"></div>`;
+        return `
+          <div class="podium-col ${rankClass}">
+            <div class="podium-name">${p.name}</div>
+            <div class="podium-score">${p.score} pt</div>
+            <div class="podium-block ${blockClass}">${medal}</div>
+          </div>
+        `;
+      };
+
+      // Sinistra = 3°, Centro (più alto) = 1°, Destra = 2°
+      $('podium').innerHTML =
+        col(p3, 'third', 'p3', '3°') +
+        col(p1, 'first', 'p1', '1°') +
+        col(p2, 'second', 'p2', '2°');
     }
 
     function buildTileGrid(imageUrl) {
@@ -497,8 +606,6 @@
       state.wrongCooldown = false;
       $('guessBtn').disabled = false;
       $('guessInput').disabled = false;
-      $('guessInput').readOnly = false;
-      $('guessInput').placeholder = 'Scrivi il titolo (riempie le caselle sopra)...';
     }
 
     function showWrongFx() {
@@ -506,9 +613,6 @@
       state.wrongCooldown = true;
       $('guessBtn').disabled = true;
       $('guessInput').disabled = true;
-      $('guessInput').readOnly = true;
-      $('guessInput').placeholder = 'Bloccato per 2 secondi...';
-      $('guessInput').blur();
 
       const el = $('fxWrong');
       el.classList.remove('hidden');
@@ -519,9 +623,7 @@
       state.wrongTimer = setTimeout(() => {
         el.classList.add('hidden');
         clearWrongLock();
-        if (state.room && state.room.state === 'playing' && state.room.me && !state.room.me.guessedThisRound) {
-          $('guessInput').focus();
-        }
+        focusTypingInput();
       }, 2000);
     }
 
@@ -591,6 +693,7 @@
       try {
         const data = await api('/api/start', { code: state.code, playerId: state.playerId });
         render(data.room);
+        focusTypingInput();
       } catch (e) { $('playMsg').textContent = e.message; }
     }
 
@@ -608,7 +711,9 @@
           showCorrectFx(data.points);
         } else {
           $('playMsg').className = 'msg err';
-          $('playMsg').textContent = 'Sbagliato! Attendi 2 secondi...';
+          $('playMsg').textContent = data.newlyMatched > 0
+            ? `Sbagliato, ma hai trovato ${data.newlyMatched} lettere giuste!`
+            : 'Sbagliato! Attendi 2 secondi...';
           showWrongFx();
         }
         render(data.room);
@@ -640,7 +745,13 @@
       const modeLabels = { blur: 'Con sfocatura', pixel: 'Pixel', clear: 'Nitida' };
       $('topCode').textContent = room.code;
       $('topCategory').textContent = room.categoryLabel || 'Film';
-      $('topRound').textContent = `${room.round}/${room.maxRounds}`;
+
+      if (room.state === 'ended') {
+        $('topRoundWrap').classList.add('hidden');
+      } else {
+        $('topRoundWrap').classList.remove('hidden');
+        $('topRound').textContent = `${room.round}/${room.maxRounds}`;
+      }
 
       $('lobbyPanel').classList.toggle('hidden', room.state !== 'lobby');
       $('playPanel').classList.toggle('hidden', room.state !== 'playing' && room.state !== 'reveal');
@@ -668,6 +779,7 @@
           clearWrongLock();
           buildTileGrid(room.movie.imageUrl);
           buildWordBoxes(room.movie.titleMask || []);
+          focusTypingInput();
         }
         img.style.objectPosition = `${room.movie.cropX}% ${room.movie.cropY}%`;
 
@@ -735,6 +847,7 @@
       }
 
       if (room.state === 'ended') {
+        renderPodium(room.players);
         $('restartBtn').classList.toggle('hidden', !isHost);
       }
 
