@@ -13,10 +13,14 @@ const ALLOWED_ROUNDS = [5, 10, 20];
 const ALLOWED_DIFFICULTIES = ['easy', 'medium', 'hard'];
 const ALLOWED_MODES = ['blur', 'clear', 'pixel'];
 
+// Se vuoi aggiungere VERE scene casuali prese da siti di screencaps,
+// aggiungi qui l'ID TMDB del film con l'array di URL diretti delle immagini.
 const CUSTOM_FRAMES = {};
 
+// Liste curate con SOLO i film più famosi
 const MOVIE_LISTS = {
   disney_pixar: [
+    // Grandi Classici Disney (SOLO animazione)
     "Biancaneve e i sette nani", "Pinocchio", "Fantasia", "Dumbo", "Bambi",
     "Cenerentola", "Alice nel Paese delle Meraviglie", "Le avventure di Peter Pan",
     "Lilli e il vagabondo", "La bella addormentata nel bosco", "La carica dei 101",
@@ -28,6 +32,7 @@ const MOVIE_LISTS = {
     "Il pianeta del tesoro", "Koda fratello orso", "La principessa e il ranocchio",
     "Rapunzel - L'intreccio della torre", "Ralph Spaccatutto", "Frozen - Il regno di ghiaccio",
     "Big Hero 6", "Zootropolis", "Oceania", "Encanto", "Elemental",
+    // Grandi Classici Pixar (SOLO animazione)
     "Toy Story", "A Bug's Life - Megaminimondo", "Toy Story 2", "Monsters & Co.",
     "Alla ricerca di Nemo", "Gli Incredibili", "Cars - Motori ruggenti", "Ratatouille",
     "WALL-E", "Up", "Toy Story 3", "Ribelle - The Brave", "Monsters University",
@@ -89,6 +94,37 @@ function normalizeChar(ch) {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
+function normalizeTitle(str) {
+  return (str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\b(il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|di|da|in|e|ed|the|a|an|of|and)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function checkGuess(guess, titles) {
+  const g = normalizeTitle(guess);
+  if (g.length < 2) return false;
+  const gWords = g.split(' ').filter(Boolean);
+
+  return titles.some(t => {
+    const nt = normalizeTitle(t);
+    if (!nt) return false;
+    if (g === nt) return true;
+    if (nt.length >= 5 && g.length >= Math.max(4, Math.floor(nt.length * 0.6)) && (nt.includes(g) || g.includes(nt))) {
+      return true;
+    }
+    const ntWords = nt.split(' ').filter(Boolean);
+    if (gWords.length >= 2 && gWords.every(w => ntWords.includes(w))) {
+      return true;
+    }
+    return false;
+  });
+}
+
 function buildHintSchedule(shortTitle) {
   const chars = Array.from(shortTitle || '');
   const letterIndices = [];
@@ -131,23 +167,46 @@ function buildTitleMask(shortTitle, revealOrder, elapsedMs, matchedIndicesSet) {
   });
 }
 
+function reconstructGuess(shortTitle, revealOrder, elapsedMs, matchedIndicesSet, newTyped) {
+  const chars = Array.from(shortTitle || '');
+  const revealedSet = getTimedHintSet(revealOrder, elapsedMs);
+  const typedLetters = Array.from((newTyped || '').replace(/[^a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/g, ''));
+  let cursor = 0;
+  let fullOut = '';
+
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    if (!isAlphaNumChar(ch)) {
+      fullOut += ch;
+    } else if ((matchedIndicesSet && matchedIndicesSet.has(i)) || revealedSet.has(i)) {
+      fullOut += ch;
+    } else {
+      fullOut += typedLetters[cursor] || '';
+      cursor++;
+    }
+  }
+  return fullOut;
+}
+
 async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medium', usedIds = [], usedImages = []) {
   const titleList = MOVIE_LISTS[categoryKey] || MOVIE_LISTS.disney_pixar;
 
   for (let attempt = 0; attempt < 25; attempt++) {
     const queryTitle = titleList[Math.floor(Math.random() * titleList.length)];
-    const searchUrl = https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&language=it-IT&include_adult=false&query=${encodeURIComponent(queryTitle)};
+    const searchUrl = `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&language=it-IT&include_adult=false&query=${encodeURIComponent(queryTitle)}`;
     const res = await fetch(searchUrl);
     if (!res.ok) continue;
     const data = await res.json();
     let results = data.results || [];
 
+    // Per Disney & Pixar: SCARTA tutti i remake live-action! Tiene SOLO film di animazione (genre_id 16)
     if (categoryKey === 'disney_pixar') {
       results = results.filter(m => Array.isArray(m.genre_ids) && m.genre_ids.includes(16));
     }
 
     if (!results.length) continue;
 
+    // Prende il risultato più votato/famoso tra quelli filtrati
     const movie = results.sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0))[0];
     if (!movie || !movie.id) continue;
     if (usedIds.includes(movie.id) && usedIds.length < titleList.length - 1) continue;
@@ -161,7 +220,7 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
     }
 
     if (!imageUrl) {
-      const imgUrl = https://api.themoviedb.org/3/movie/${movie.id}/images?api_key=${TMDB_API_KEY};
+      const imgUrl = `https://api.themoviedb.org/3/movie/${movie.id}/images?api_key=${TMDB_API_KEY}`;
       const imgRes = await fetch(imgUrl);
       if (!imgRes.ok) continue;
       const imgData = await imgRes.json();
@@ -169,7 +228,7 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
       let frames = (imgData.backdrops || []).filter(b => b.file_path && b.iso_639_1 === null && b.width >= 800);
       if (frames.length === 0) continue;
 
-      const unused = frames.filter(b => !usedImages.includes(https://image.tmdb.org/t/p/w1280${b.file_path}));
+      const unused = frames.filter(b => !usedImages.includes(`https://image.tmdb.org/t/p/w1280${b.file_path}`));
       if (unused.length > 0) frames = unused;
 
       frames.sort((a, b) => (a.vote_count || 0) - (b.vote_count || 0));
@@ -181,7 +240,7 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
       }
 
       const chosen = frames[Math.floor(Math.random() * frames.length)];
-      imageUrl = https://image.tmdb.org/t/p/w1280${chosen.file_path};
+      imageUrl = `https://image.tmdb.org/t/p/w1280${chosen.file_path}`;
     }
 
     const shortTitle = getShortTitle(movie.title);
@@ -196,6 +255,13 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
       imageUrl,
       cropX: Math.floor(Math.random() * 72) + 14,
       cropY: Math.floor(Math.random() * 72) + 14,
+      titlesToMatch: [
+        movie.title,
+        shortTitle,
+        movie.original_title,
+        getShortTitle(movie.original_title),
+        queryTitle
+      ].filter(Boolean),
       hintOrder: buildHintSchedule(shortTitle)
     };
   }
@@ -328,7 +394,7 @@ function sendJson(res, status, data) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, http://${req.headers.host || 'localhost'});
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
 
   if (req.method === 'GET' && url.pathname === '/') {
     const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
@@ -426,69 +492,56 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { skipped: everyoneSkipped, room: sanitizeRoom(room, playerId) });
     }
 
-    // Controllo istantaneo di UNA singola lettera sulla prima casella vuota rimasta
-    if (req.method === 'POST' && url.pathname === '/api/letter') {
-      const { code, playerId, char } = await readJson(req);
+    if (req.method === 'POST' && url.pathname === '/api/guess') {
+      const { code, playerId, guess } = await readJson(req);
       const room = rooms.get((code || '').trim().toUpperCase());
       if (!room || !room.players[playerId]) return sendJson(res, 404, { error: 'Stanza o giocatore non trovato.' });
-      if (room.state !== 'playing') return sendJson(res, 200, { ok: false, room: sanitizeRoom(room, playerId) });
+      if (room.state !== 'playing') return sendJson(res, 200, { correct: false, room: sanitizeRoom(room, playerId) });
 
       const player = room.players[playerId];
-      if (player.guessedThisRound) return sendJson(res, 200, { ok: false, room: sanitizeRoom(room, playerId) });
-
-      const cleanChar = normalizeChar(char);
-      if (!cleanChar || !isAlphaNumChar(cleanChar)) {
-        return sendJson(res, 200, { ok: false, room: sanitizeRoom(room, playerId) });
-      }
+      if (player.guessedThisRound) return sendJson(res, 200, { correct: false, room: sanitizeRoom(room, playerId) });
 
       const elapsed = room.roundStartedAt ? Math.max(0, Date.now() - room.roundStartedAt) : 0;
-      const revealedSet = getTimedHintSet(room.currentMovie.hintOrder || [], elapsed);
       const matchedSet = new Set(player.matchedIndices || []);
-      const shortChars = Array.from(room.currentMovie.shortTitle || '');
+      const shortTitle = room.currentMovie.shortTitle || room.currentMovie.title;
+      const hintOrder = room.currentMovie.hintOrder || [];
 
-      // Trova la PRIMA casella vuota (né indizio giallo, né già indovinata verde)
-      let targetIdx = -1;
+      const combinedGuess = reconstructGuess(shortTitle, hintOrder, elapsed, matchedSet, guess);
+
+      player.attempts += 1;
+      const isCorrect = checkGuess(combinedGuess, room.currentMovie.titlesToMatch) || checkGuess(guess, room.currentMovie.titlesToMatch);
+      if (isCorrect) {
+        const remaining = Math.max(0, room.roundEndsAt - Date.now());
+        const points = Math.max(100, Math.round(100 + (remaining / ROUND_DURATION_MS) * 400));
+        player.score += points;
+        player.guessedThisRound = true;
+        if (!room.lastWinner) room.lastWinner = player.name;
+
+        const everyoneDone = Object.values(room.players).every(p => p.guessedThisRound);
+        if (everyoneDone) finishRound(room, false);
+        return sendJson(res, 200, { correct: true, points, room: sanitizeRoom(room, playerId) });
+      }
+
+      const shortChars = Array.from(shortTitle);
+      const revealedSet = getTimedHintSet(hintOrder, elapsed);
+      const typedLetters = Array.from((guess || '').replace(/[^a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/g, ''));
+      let newlyMatched = 0;
+      let cursor = 0;
+
       for (let i = 0; i < shortChars.length; i++) {
-        if (!isAlphaNumChar(shortChars[i])) continue;
-        if (revealedSet.has(i) || matchedSet.has(i)) continue;
-        targetIdx = i;
-        break;
-      }
-
-      if (targetIdx === -1) {
-        return sendJson(res, 200, { ok: false, room: sanitizeRoom(room, playerId) });
-      }
-
-      if (normalizeChar(shortChars[targetIdx]) === cleanChar) {
-        matchedSet.add(targetIdx);
-        player.matchedIndices = Array.from(matchedSet);
-
-        // Controlla se ora tutte le caselle del titolo sono state riempite (da te o dagli indizi)
-        let allDone = true;
-        for (let i = 0; i < shortChars.length; i++) {
-          if (!isAlphaNumChar(shortChars[i])) continue;
-          if (!revealedSet.has(i) && !matchedSet.has(i)) {
-            allDone = false;
-            break;
-          }
+        const ch = shortChars[i];
+        if (!isAlphaNumChar(ch)) continue;
+        if (matchedSet.has(i) || revealedSet.has(i)) continue;
+        const userCh = typedLetters[cursor];
+        if (userCh && normalizeChar(userCh) === normalizeChar(ch)) {
+          matchedSet.add(i);
+          newlyMatched += 1;
         }
-
-        if (allDone) {
-          const remaining = Math.max(0, room.roundEndsAt - Date.now());
-          const points = Math.max(100, Math.round(100 + (remaining / ROUND_DURATION_MS) * 400));
-          player.score += points;
-          player.guessedThisRound = true;
-          if (!room.lastWinner) room.lastWinner = player.name;
-
-          const everyoneDone = Object.values(room.players).every(p => p.guessedThisRound);
-          if (everyoneDone) finishRound(room, false);
-          return sendJson(res, 200, { ok: true, completed: true, points, room: sanitizeRoom(room, playerId) });
-        }
-
-        return sendJson(res, 200, { ok: true, completed: false, room: sanitizeRoom(room, playerId) });
+        cursor++;
       }
+      player.matchedIndices = Array.from(matchedSet);
 
-      return sendJson(res, 200, { ok: false, room: sanitizeRoom(room, playerId) });
+      return sendJson(res, 200, { correct: false, newlyMatched, room: sanitizeRoom(room, playerId) });
     }
 
     sendJson(res, 404, { error: 'Percorso non trovato' });
@@ -499,5 +552,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(\n🎬 Indovina il Film pronto su porta ${PORT});
+  console.log(`\n🎬 Indovina il Film pronto su porta ${PORT}`);
 });
