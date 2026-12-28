@@ -1,1 +1,886 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Indovina il Film</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #0f1115; color: #f1f5f9; min-height: 100vh; display: flex; justify-content: center; padding: 16px; overflow-x: hidden; }
+    .app { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: #181c24; border: 1px solid #262c38; border-radius: 16px; padding: 18px; }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; text-align: center; }
+    h2 { margin: 0 0 6px; text-align: center; }
+    .sub { margin: 0 0 14px; text-align: center; color: #94a3b8; font-size: 0.92rem; }
+    .label { font-size: 0.85rem; color: #94a3b8; font-weight: 600; margin: 10px 0 6px; }
+    input { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid #334155; background: #0f1115; color: #fff; font-size: 1rem; margin-bottom: 10px; }
+    input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.25); }
+    button { width: 100%; padding: 13px; border: none; border-radius: 12px; background: #6366f1; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; transition: transform 0.15s, background 0.2s, opacity 0.2s; }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: scale(0.96); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary { background: #262c38; margin-top: 8px; }
+    button.skip-btn { background: #2b2130; border: 1px solid #6b21a8; color: #e9d5ff; margin-top: 8px; }
+    button.skip-btn.voted { background: #7e22ce; border-color: #a855f7; color: #fff; }
+    .back-btn { width: auto; padding: 6px 12px; font-size: 0.82rem; border-radius: 8px; background: #262c38; color: #e2e8f0; border: 1px solid #334155; }
+    .kick-btn { width: auto; padding: 4px 9px; font-size: 0.76rem; border-radius: 7px; background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; margin-left: 8px; }
+    .kick-btn:hover { background: #991b1b; }
 
+    .opt-group { display: flex; gap: 8px; margin-bottom: 6px; }
+    .opt-btn { position: relative; overflow: hidden; flex: 1; padding: 11px 6px; border-radius: 10px; background: #0f1115; border: 1.5px solid #334155; color: #cbd5e1; font-size: 0.85rem; font-weight: 700; cursor: pointer; z-index: 1; }
+    .opt-btn::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s ease; z-index: -1; }
+    .opt-btn:hover::before, .opt-btn.active::before { opacity: 1; }
+    .opt-btn:hover, .opt-btn.active { color: #fff; transform: scale(1.03); }
+    .opt-marvel::before { background: linear-gradient(135deg, #991b1b, #e11d48, #7f1d1d); }
+    .opt-marvel:hover, .opt-marvel.active { border-color: #f43f5e; box-shadow: 0 0 18px rgba(225, 29, 72, 0.55); }
+    .opt-disney::before { background: linear-gradient(135deg, #1d4ed8, #06b6d4, #1e3a8a); }
+    .opt-disney:hover, .opt-disney.active { border-color: #38bdf8; box-shadow: 0 0 18px rgba(56, 189, 248, 0.55); }
+    .opt-starwars::before { background: linear-gradient(135deg, #1c1917, #854d0e, #ca8a04); }
+    .opt-starwars:hover, .opt-starwars.active { border-color: #facc15; box-shadow: 0 0 18px rgba(250, 204, 21, 0.55); color: #fef08a; }
+    .opt-easy::before { background: linear-gradient(135deg, #15803d, #22c55e); }
+    .opt-easy:hover, .opt-easy.active { border-color: #4ade80; }
+    .opt-medium::before { background: linear-gradient(135deg, #a16207, #eab308); }
+    .opt-medium:hover, .opt-medium.active { border-color: #facc15; }
+    .opt-hard::before { background: linear-gradient(135deg, #991b1b, #ef4444); }
+    .opt-hard:hover, .opt-hard.active { border-color: #f87171; }
+    .opt-round::before { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+    .opt-round:hover, .opt-round.active { border-color: #818cf8; }
+    .opt-blur::before { background: linear-gradient(135deg, #334155, #6366f1); }
+    .opt-blur:hover, .opt-blur.active { border-color: #a5b4fc; }
+    .opt-pixel::before { background: repeating-linear-gradient(45deg, #0f172a, #0f172a 6px, #312e81 6px, #312e81 12px); }
+    .opt-pixel:hover, .opt-pixel.active { border-color: #c084fc; }
+    .opt-clear::before { background: linear-gradient(135deg, #0284c7, #38bdf8); }
+    .opt-clear:hover, .opt-clear.active { border-color: #7dd3fc; }
+
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill { display: inline-block; background: #262c38; color: #c7d2fe; font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .code-box { font-size: 1.8rem; font-weight: 800; letter-spacing: 6px; text-align: center; background: #0f1115; padding: 12px; border-radius: 12px; border: 1px dashed #6366f1; margin: 10px 0; }
+    .frame-wrap { width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 12px; background: #000; position: relative; border: 1px solid #334155; perspective: 900px; }
+    .frame-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s linear, filter 1s linear; pointer-events: none; user-select: none; }
+
+    .tile-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(6, 1fr); z-index: 2; pointer-events: none; }
+    .tile-wrap { width: 100%; height: 100%; perspective: 600px; }
+    .tile-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+    .tile-inner.flipped { transform: rotateY(180deg); }
+    .tile-front, .tile-back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .tile-front { background: #0a0c10; border: 1px solid rgba(255, 255, 255, 0.04); }
+    .tile-back { transform: rotateY(180deg); background-repeat: no-repeat; }
+
+    .word-boxes-wrap { position: relative; margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; padding: 12px 6px; cursor: text; border-radius: 12px; background: rgba(15, 17, 21, 0.6); border: 1px solid #262c38; -webkit-tap-highlight-color: transparent; }
+    .word-group { display: flex; gap: 4px; margin: 0 5px; }
+    .letter-slot { width: 29px; height: 37px; perspective: 500px; }
+    .letter-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+    .letter-inner.flipped { transform: rotateY(180deg); }
+    .letter-front, .letter-back { position: absolute; inset: 0; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; text-transform: uppercase; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .letter-front { background: #0f1115; border: 1.5px solid #334155; color: #f8fafc; transition: border-color 0.12s, background 0.12s; }
+    .letter-front.cursor { border-color: #818cf8; box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.55); animation: cursorBlink 1s ease infinite; }
+    .letter-front.wrong-flash { border-color: #ef4444; background: #450a0a; color: #fca5a5; animation: shakeTiny 0.25s ease; }
+    @keyframes cursorBlink { 0%, 100% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.6); } 50% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.15); } }
+    @keyframes shakeTiny { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+    .letter-back.hint-back { transform: rotateY(180deg); background: #422006; border: 1.5px solid #facc15; color: #fde047; }
+    .letter-back.matched-back { transform: rotateY(180deg); background: #14532d; border: 1.5px solid #4ade80; color: #86efac; box-shadow: 0 0 12px rgba(74, 222, 128, 0.65); }
+    .letter-sep { display: flex; align-items: center; justify-content: center; min-width: 10px; font-weight: 800; color: #94a3b8; font-size: 1rem; }
+
+    .mobile-box-input { position: fixed; opacity: 0; pointer-events: none; width: 1px; height: 1px; left: -100px; top: -100px; font-size: 16px; }
+
+    .free-wrap { position: relative; margin-top: 12px; }
+    .free-wrap.shake-box { animation: shakeBox 0.4s ease; }
+    @keyframes shakeBox { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+    .suggestions-list { position: relative; margin-top: 4px; background: #0f1115; border: 1px solid #334155; border-radius: 10px; max-height: 190px; overflow-y: auto; z-index: 20; }
+    .suggestion-item { padding: 11px 12px; cursor: pointer; font-size: 0.95rem; border-bottom: 1px solid #1e293b; color: #e2e8f0; }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover { background: #312e81; color: #fff; }
+
+    .podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 18px 0 14px; min-height: 170px; }
+    .podium-col { flex: 1; max-width: 130px; display: flex; flex-direction: column; align-items: center; }
+    .podium-name { font-weight: 800; font-size: 0.92rem; text-align: center; margin-bottom: 4px; word-break: break-word; }
+    .podium-score { font-size: 0.8rem; color: #cbd5e1; margin-bottom: 6px; }
+    .podium-block { width: 100%; border-radius: 12px 12px 4px 4px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; font-size: 1.5rem; font-weight: 900; color: #0f1115; }
+    .podium-block.p1 { height: 118px; background: linear-gradient(180deg, #fde047, #eab308); }
+    .podium-block.p2 { height: 86px; background: linear-gradient(180deg, #e2e8f0, #94a3b8); }
+    .podium-block.p3 { height: 60px; background: linear-gradient(180deg, #fdba74, #c2410c); }
+    .others-rank { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; text-align: left; }
+    .other-row { display: flex; justify-content: space-between; background: #0f1115; padding: 8px 12px; border-radius: 10px; font-size: 0.92rem; color: #e2e8f0; border: 1px solid #262c38; }
+
+    .badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.75); padding: 5px 10px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; z-index: 5; }
+    .hint { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.75); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; color: #fde047; z-index: 5; }
+    .players { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .player { display: flex; justify-content: space-between; align-items: center; background: #0f1115; padding: 9px 12px; border-radius: 10px; font-size: 0.95rem; gap: 8px; }
+    .player.ok { border: 1px solid #22c55e; } .player.skip { border: 1px solid #a855f7; }
+    .player-right { display: flex; align-items: center; }
+    .msg { text-align: center; font-weight: 600; min-height: 22px; font-size: 0.92rem; color: #94a3b8; }
+    .msg.ok { color: #4ade80; } .msg.err { color: #f87171; }
+    .hidden { display: none !important; }
+
+    .fx-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; pointer-events: none; background: rgba(20, 83, 45, 0.45); animation: fadeInOut 2.2s ease forwards; }
+    .fx-overlay .big-icon { font-size: 4.5rem; }
+    .fx-overlay .fx-text { font-size: 1.4rem; font-weight: 900; color: #4ade80; text-shadow: 0 2px 10px rgba(0,0,0,0.8); margin-top: 4px; }
+    @keyframes fadeInOut { 0% { opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+
+    /* Overlay animato errore + countdown (modalità Difficile) */
+    .fx-wrong-hard { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 11; pointer-events: none; background: rgba(127, 29, 29, 0.72); backdrop-filter: blur(2px); }
+    .fx-wrong-hard .wrong-icon { font-size: 3.6rem; animation: shakeBox 0.45s ease; }
+    .fx-wrong-hard .wrong-count { font-size: 2.6rem; font-weight: 900; color: #fecaca; text-shadow: 0 3px 12px rgba(0,0,0,0.85); margin-top: 2px; animation: countPop 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes countPop { 0% { transform: scale(1.6); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
+
+    .confetti-piece { position: fixed; top: -12px; width: 10px; height: 14px; border-radius: 3px; z-index: 999; pointer-events: none; animation: confettiFall linear forwards; }
+    @keyframes confettiFall { to { transform: translateY(105vh) rotate(720deg); opacity: 0; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 1. SCHERMATA PRINCIPALE (scelta modalità o codice stanza) -->
+    <div id="homeView" class="card">
+      <h1>🎬 Indovina il Film</h1>
+      <p class="sub">Round da 20s · Facile/Medio: caselle · Difficile: scrittura libera</p>
+
+      <div class="label">Categoria</div>
+      <div class="opt-group" id="catGroup">
+        <button type="button" class="opt-btn opt-marvel active" data-val="marvel">Marvel</button>
+        <button type="button" class="opt-btn opt-disney" data-val="disney_pixar">Disney & Pixar</button>
+        <button type="button" class="opt-btn opt-starwars" data-val="star_wars">Star Wars</button>
+      </div>
+
+      <div class="label">Difficoltà</div>
+      <div class="opt-group" id="diffGroup">
+        <button type="button" class="opt-btn opt-easy" data-val="easy">Facile</button>
+        <button type="button" class="opt-btn opt-medium active" data-val="medium">Medio</button>
+        <button type="button" class="opt-btn opt-hard" data-val="hard">Difficile</button>
+      </div>
+
+      <div id="hardPenaltyWrap" class="hidden">
+        <div class="label">Penalità errore (Difficile)</div>
+        <div class="opt-group" id="penaltyGroup">
+          <button type="button" class="opt-btn opt-easy active" data-val="false">Nessuna</button>
+          <button type="button" class="opt-btn opt-hard" data-val="true">Stop 3 secondi</button>
+        </div>
+      </div>
+
+      <div class="label">Numero di round</div>
+      <div class="opt-group" id="roundsGroup">
+        <button type="button" class="opt-btn opt-round" data-val="5">5</button>
+        <button type="button" class="opt-btn opt-round active" data-val="10">10</button>
+        <button type="button" class="opt-btn opt-round" data-val="20">20</button>
+      </div>
+
+      <div class="label">Modalità immagine</div>
+      <div class="opt-group" id="modeGroup">
+        <button type="button" class="opt-btn opt-blur active" data-val="blur">Con sfocatura</button>
+        <button type="button" class="opt-btn opt-pixel" data-val="pixel">Pixel</button>
+        <button type="button" class="opt-btn opt-clear" data-val="clear">Nitida</button>
+      </div>
+
+      <button id="createBtn" style="margin-top:12px;">Crea nuova stanza</button>
+
+      <div style="margin: 14px 0 6px; text-align:center; color:#64748b; font-size:0.85rem;">— oppure entra con codice —</div>
+      <input id="roomCodeInput" type="text" placeholder="Codice stanza (es. A7K2)" maxlength="4" style="text-transform:uppercase; text-align:center; letter-spacing:3px;" />
+      <button id="joinBtn" class="secondary">Entra nella stanza</button>
+      <div id="homeMsg" class="msg err" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- 2. SCHERMATA INTERMEDIA SCELTA NOME -->
+    <div id="nameView" class="card hidden">
+      <h2 id="nameTitle">Scegli il tuo nome</h2>
+      <p class="sub" id="nameSub">Inserisci come vuoi apparire nella classifica</p>
+      <input id="playerName" type="text" placeholder="Il tuo nome (es. Marco)" maxlength="20" autocomplete="off" />
+      <button id="confirmNameBtn">Entra nella stanza</button>
+      <button id="nameBackBtn" type="button" class="secondary">← Indietro</button>
+      <div id="nameMsg" class="msg err" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- 3. SCHERMATA GIOCO / STANZA -->
+    <div id="gameView" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="card" style="padding:12px 14px;">
+        <div class="row">
+          <button id="backHomeBtn" type="button" class="back-btn">← Menu</button>
+          <div>Stanza: <strong id="topCode"></strong></div>
+          <span class="pill" id="topCategory"></span>
+          <div id="topRoundWrap">Round <strong id="topRound"></strong></div>
+        </div>
+      </div>
+
+      <div id="lobbyPanel" class="card hidden">
+        <p class="sub" style="margin-bottom:6px;">Condividi questo codice con i tuoi amici:</p>
+        <div id="lobbyCode" class="code-box"></div>
+        <div id="lobbyInfo" class="sub" style="margin-bottom:10px;"></div>
+        <button id="startBtn">Inizia la partita</button>
+        <button id="lobbyBackBtn" type="button" class="secondary">← Cambia modalità</button>
+        <div id="waitingHost" class="sub hidden" style="margin:10px 0 0;">In attesa che l'host avvii la partita…</div>
+      </div>
+
+      <div id="playPanel" class="card hidden">
+        <div class="frame-wrap" id="frameWrap">
+          <img id="movieImg" src="" alt="Fotogramma" />
+          <div id="tileGrid" class="tile-grid hidden"></div>
+          <div class="badge" id="timerBadge">20s</div>
+          <div class="hint hidden" id="hintBadge"></div>
+          <div id="fxCorrect" class="fx-overlay hidden">
+            <div class="big-icon">🎉</div>
+            <div class="fx-text" id="fxCorrectText">ESATTO!</div>
+          </div>
+          <div id="fxWrongHard" class="fx-wrong-hard hidden">
+            <div class="wrong-icon">❌</div>
+            <div class="wrong-count" id="fxWrongCount">3</div>
+          </div>
+        </div>
+
+        <input id="mobileBoxInput" class="mobile-box-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
+        <div id="wordBoxes" class="word-boxes-wrap hidden" title="Tocca per scrivere"></div>
+
+        <div id="freeGuessWrap" class="free-wrap hidden">
+          <input id="freeGuessInput" type="text" placeholder="Scrivi il titolo del film..." autocomplete="off" autocorrect="off" style="margin-bottom:4px;" />
+          <div id="suggestionsList" class="suggestions-list hidden"></div>
+        </div>
+
+        <div id="revealBox" class="hidden" style="margin-top:10px; text-align:center;">
+          <div id="revealLabel" style="color:#94a3b8; font-size:0.85rem;">Il film era:</div>
+          <div id="revealTitle" style="font-size:1.3rem; font-weight:800; color:#facc15; margin-top:2px;"></div>
+        </div>
+
+        <button id="skipBtn" type="button" class="skip-btn hidden">Salta film (0/1)</button>
+        <div id="playMsg" class="msg" style="margin-top:8px;"></div>
+        <button id="nextRoundBtn" class="hidden" style="margin-top:10px;">Prossimo round</button>
+      </div>
+
+      <div id="endPanel" class="card hidden" style="text-align:center;">
+        <h2 style="margin:0 0 4px;">Partita finita! 🏆</h2>
+        <p class="sub" style="margin-bottom:4px;">Classifica finale</p>
+        <div id="podium" class="podium"></div>
+        <div id="othersRank" class="others-rank"></div>
+        <button id="restartBtn">Gioca ancora</button>
+        <button id="endBackBtn" type="button" class="secondary">← Cambia modalità</button>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; margin-bottom:4px;">Giocatori</div>
+        <div id="playersList" class="players"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TILE_COLS = 10, TILE_ROWS = 6, TILE_TOTAL = 60;
+    let state = {
+      playerId: null, code: null, room: null, pollTimer: null, lastImg: '',
+      tileOrder: [], tileEls: [], lastMaskLen: 0,
+      wrongFlashIdx: {}, localMatched: {}, solutionChars: [], cursorIdx: -1,
+      hardCooldown: false, hardInterval: null, podiumSignature: '',
+      pendingAction: null, pendingCode: '',
+      selectedCategory: 'marvel', selectedDifficulty: 'medium',
+      selectedHardPenalty: false, selectedRounds: 10, selectedMode: 'blur'
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function normalizeChar(ch) {
+      return (ch || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function decodeSolution(b64) {
+      if (!b64) return [];
+      try {
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        return Array.from(new TextDecoder().decode(bytes));
+      } catch (_) { return []; }
+    }
+
+    function bindOptGroup(groupId, onSelect) {
+      const group = $(groupId);
+      group.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.onclick = () => {
+          group.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          onSelect(btn.dataset.val);
+        };
+      });
+    }
+    bindOptGroup('catGroup', val => state.selectedCategory = val);
+    bindOptGroup('diffGroup', val => {
+      state.selectedDifficulty = val;
+      $('hardPenaltyWrap').classList.toggle('hidden', val !== 'hard');
+    });
+    bindOptGroup('penaltyGroup', val => state.selectedHardPenalty = (val === 'true'));
+    bindOptGroup('roundsGroup', val => state.selectedRounds = Number(val));
+    bindOptGroup('modeGroup', val => state.selectedMode = val);
+
+    function clearHardCooldown() {
+      if (state.hardInterval) { clearInterval(state.hardInterval); state.hardInterval = null; }
+      state.hardCooldown = false;
+      $('freeGuessInput').disabled = false;
+      $('fxWrongHard').classList.add('hidden');
+    }
+
+    function goBackHome(msgText = '') {
+      if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+      clearHardCooldown();
+      state.playerId = null; state.code = null; state.room = null; state.lastImg = '';
+      state.wrongFlashIdx = {}; state.localMatched = {}; state.solutionChars = [];
+      state.cursorIdx = -1; state.podiumSignature = '';
+      $('gameView').classList.add('hidden');
+      $('nameView').classList.add('hidden');
+      $('homeView').classList.remove('hidden');
+      $('homeMsg').textContent = msgText;
+    }
+    $('backHomeBtn').onclick = () => goBackHome('');
+    $('lobbyBackBtn').onclick = () => goBackHome('');
+    $('endBackBtn').onclick = () => goBackHome('');
+    $('nameBackBtn').onclick = () => {
+      $('nameView').classList.add('hidden');
+      $('homeView').classList.remove('hidden');
+      $('nameMsg').textContent = '';
+    };
+
+    // Passaggio alla schermata intermedia di scelta del nome
+    function openNameScreen(action, code = '') {
+      state.pendingAction = action;
+      state.pendingCode = code;
+      $('homeMsg').textContent = '';
+      $('nameMsg').textContent = '';
+      $('nameTitle').textContent = action === 'create' ? 'Scegli il tuo nome' : `Entra nella stanza ${code}`;
+      $('nameSub').textContent = action === 'create'
+        ? 'Prima di creare la stanza, come ti chiami?'
+        : 'Inserisci il tuo nome prima di entrare';
+      $('confirmNameBtn').textContent = action === 'create' ? 'Crea ed entra' : 'Entra nella stanza';
+      $('homeView').classList.add('hidden');
+      $('nameView').classList.remove('hidden');
+      setTimeout(() => $('playerName').focus(), 80);
+    }
+
+    $('createBtn').onclick = () => openNameScreen('create');
+    $('joinBtn').onclick = () => {
+      const code = $('roomCodeInput').value.trim().toUpperCase();
+      if (!code) { $('homeMsg').textContent = 'Inserisci il codice della stanza.'; return; }
+      openNameScreen('join', code);
+    };
+
+    async function confirmNameAndEnter() {
+      $('nameMsg').textContent = '';
+      const name = $('playerName').value.trim();
+      if (!name) { $('nameMsg').textContent = 'Scrivi un nome prima di continuare!'; return; }
+      try {
+        if (state.pendingAction === 'create') {
+          const data = await api('/api/create', {
+            name, category: state.selectedCategory, difficulty: state.selectedDifficulty,
+            hardPenalty: state.selectedHardPenalty, maxRounds: state.selectedRounds, imageMode: state.selectedMode
+          });
+          enterRoom(data.playerId, data.room);
+        } else {
+          const data = await api('/api/join', { name, code: state.pendingCode });
+          enterRoom(data.playerId, data.room);
+        }
+      } catch (e) { $('nameMsg').textContent = e.message; }
+    }
+
+    $('confirmNameBtn').onclick = confirmNameAndEnter;
+    $('playerName').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); confirmNameAndEnter(); }
+    });
+
+    function focusActiveInput() {
+      if (!state.room || state.room.state !== 'playing') return;
+      if (!state.room.me || state.room.me.guessedThisRound) return;
+      if (state.room.difficulty === 'hard') {
+        if (!state.hardCooldown) $('freeGuessInput').focus({ preventScroll: true });
+      } else {
+        $('mobileBoxInput').focus({ preventScroll: true });
+      }
+    }
+
+    $('wordBoxes').onclick = () => focusActiveInput();
+
+    function handleBoxChar(rawChar) {
+      if (!state.room || state.room.state !== 'playing') return;
+      if (state.room.difficulty === 'hard') return;
+      if (!state.room.me || state.room.me.guessedThisRound) return;
+      const mask = state.room.movie ? state.room.movie.titleMask : [];
+      if (!mask.length || !/^[a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]$/.test(rawChar)) return;
+
+      const currentItem = mask.find(m => m.idx === state.cursorIdx);
+      if (!currentItem || isSlotFilled(currentItem)) {
+        state.cursorIdx = getFirstBlankIdx(mask, Math.max(0, state.cursorIdx));
+      }
+      const targetIdx = state.cursorIdx;
+      if (targetIdx === -1) return;
+
+      const typedChar = rawChar.toUpperCase();
+      const targetChar = state.solutionChars[targetIdx];
+
+      if (targetChar && normalizeChar(typedChar) === normalizeChar(targetChar)) {
+        delete state.wrongFlashIdx[targetIdx];
+        state.localMatched[targetIdx] = targetChar.toUpperCase();
+        state.cursorIdx = getFirstBlankIdx(mask, targetIdx + 1);
+        updateWordBoxes(mask);
+      } else {
+        state.wrongFlashIdx[targetIdx] = typedChar;
+        updateWordBoxes(mask);
+        setTimeout(() => {
+          delete state.wrongFlashIdx[targetIdx];
+          if (state.room && state.room.movie) updateWordBoxes(state.room.movie.titleMask);
+        }, 450);
+      }
+
+      api('/api/check-char', {
+        code: state.code, playerId: state.playerId, index: targetIdx, char: typedChar
+      }).then(data => {
+        if (data.completed) {
+          $('playMsg').className = 'msg ok';
+          $('playMsg').textContent = `Esatto! +${data.points} punti 🎉`;
+          showCorrectFx(data.points);
+          render(data.room);
+        }
+      }).catch(() => {});
+    }
+
+    $('mobileBoxInput').addEventListener('input', () => {
+      const val = $('mobileBoxInput').value;
+      $('mobileBoxInput').value = '';
+      if (!val) return;
+      for (const ch of Array.from(val)) handleBoxChar(ch);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!state.room || state.room.state !== 'playing') return;
+      if (state.room.difficulty === 'hard') return;
+      if (!state.room.me || state.room.me.guessedThisRound) return;
+      if (e.target.id === 'mobileBoxInput' || e.target.tagName === 'INPUT') return;
+
+      const mask = state.room.movie ? state.room.movie.titleMask : [];
+      if (!mask.length) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        for (let i = state.cursorIdx - 1; i >= 0; i--) {
+          if (mask[i] && !isSlotFilled(mask[i])) { state.cursorIdx = mask[i].idx; updateWordBoxes(mask); break; }
+        }
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        for (let i = state.cursorIdx + 1; i < mask.length; i++) {
+          if (mask[i] && !isSlotFilled(mask[i])) { state.cursorIdx = mask[i].idx; updateWordBoxes(mask); break; }
+        }
+        return;
+      }
+      if (/^[a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]$/.test(e.key)) {
+        e.preventDefault();
+        handleBoxChar(e.key);
+      }
+    });
+
+    function updateSuggestions() {
+      const listEl = $('suggestionsList');
+      const val = normalizeChar($('freeGuessInput').value.trim());
+      const all = (state.room && state.room.suggestions) ? state.room.suggestions : [];
+      if (!val || state.hardCooldown) {
+        listEl.innerHTML = ''; listEl.classList.add('hidden'); return;
+      }
+      const matches = all.filter(title => normalizeChar(title).includes(val)).slice(0, 6);
+      if (!matches.length) {
+        listEl.innerHTML = ''; listEl.classList.add('hidden'); return;
+      }
+      listEl.innerHTML = matches.map(title => `<div class="suggestion-item" data-title="${title.replace(/"/g, '&quot;')}">${title}</div>`).join('');
+      listEl.classList.remove('hidden');
+      listEl.querySelectorAll('.suggestion-item').forEach(el => {
+        el.onclick = () => {
+          const chosen = el.dataset.title;
+          listEl.classList.add('hidden');
+          submitFreeGuess(chosen);
+        };
+      });
+    }
+
+    function flashFreeBoxShake() {
+      const w = $('freeGuessWrap');
+      w.classList.remove('shake-box');
+      void w.offsetWidth;
+      w.classList.add('shake-box');
+    }
+
+    // Animazione errore + countdown 3 -> 2 -> 1 in modalità Difficile
+    function applyHardPenalty() {
+      clearHardCooldown();
+      state.hardCooldown = true;
+      $('freeGuessInput').disabled = true;
+      $('suggestionsList').classList.add('hidden');
+      flashFreeBoxShake();
+
+      let left = 3;
+      const overlay = $('fxWrongHard');
+      const countEl = $('fxWrongCount');
+
+      const updateCountUi = () => {
+        countEl.textContent = left;
+        countEl.style.animation = 'none';
+        void countEl.offsetWidth;
+        countEl.style.animation = 'countPop 0.45s cubic-bezier(0.22, 1, 0.36, 1)';
+        $('playMsg').className = 'msg err';
+        $('playMsg').textContent = `Sbagliato! Riprova tra ${left}s...`;
+      };
+
+      overlay.classList.remove('hidden');
+      updateCountUi();
+
+      state.hardInterval = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearHardCooldown();
+          $('playMsg').className = 'msg';
+          $('playMsg').textContent = 'Riprova ora!';
+          focusActiveInput();
+        } else {
+          updateCountUi();
+        }
+      }, 1000);
+    }
+
+    async function submitFreeGuess(text) {
+      if (state.hardCooldown) return;
+      const guess = (text || $('freeGuessInput').value).trim();
+      if (!guess) return;
+      $('freeGuessInput').value = '';
+      $('suggestionsList').classList.add('hidden');
+      try {
+        const data = await api('/api/guess-free', { code: state.code, playerId: state.playerId, guess });
+        if (data.correct) {
+          clearHardCooldown();
+          $('playMsg').className = 'msg ok';
+          $('playMsg').textContent = `Esatto! +${data.points} punti 🎉`;
+          showCorrectFx(data.points);
+        } else {
+          if (state.room && state.room.hardPenalty) {
+            applyHardPenalty();
+          } else {
+            flashFreeBoxShake();
+            $('playMsg').className = 'msg err';
+            $('playMsg').textContent = 'Non è questo film, riprova!';
+            focusActiveInput();
+          }
+        }
+        render(data.room);
+      } catch (_) {}
+    }
+
+    $('freeGuessInput').addEventListener('input', updateSuggestions);
+    $('freeGuessInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submitFreeGuess(); }
+    });
+
+    function isSlotFilled(maskItem) {
+      return maskItem.type !== 'blank' || Boolean(state.localMatched[maskItem.idx]);
+    }
+    function getFirstBlankIdx(mask, fromIdx = 0) {
+      if (!mask) return -1;
+      for (let i = fromIdx; i < mask.length; i++) if (!isSlotFilled(mask[i])) return mask[i].idx;
+      for (let i = 0; i < mask.length; i++) if (!isSlotFilled(mask[i])) return mask[i].idx;
+      return -1;
+    }
+
+    function buildWordBoxes(mask) {
+      const wrap = $('wordBoxes');
+      wrap.innerHTML = '';
+      state.lastMaskLen = mask.length;
+      let group = document.createElement('div');
+      group.className = 'word-group';
+      mask.forEach((item) => {
+        if (item.type === 'sep' && item.char === ' ') {
+          if (group.children.length > 0) wrap.appendChild(group);
+          group = document.createElement('div'); group.className = 'word-group';
+        } else if (item.type === 'sep') {
+          const sep = document.createElement('div'); sep.className = 'letter-sep'; sep.textContent = item.char;
+          group.appendChild(sep);
+        } else {
+          const slot = document.createElement('div');
+          slot.className = 'letter-slot'; slot.dataset.idx = item.idx;
+          slot.innerHTML = `<div class="letter-inner"><div class="letter-front"></div><div class="letter-back hint-back"></div></div>`;
+          slot.onclick = (e) => {
+            e.stopPropagation();
+            if (state.room && state.room.movie) {
+              const m = state.room.movie.titleMask.find(x => x.idx === item.idx);
+              if (m && !isSlotFilled(m)) {
+                state.cursorIdx = item.idx;
+                updateWordBoxes(state.room.movie.titleMask);
+              }
+            }
+            focusActiveInput();
+          };
+          group.appendChild(slot);
+        }
+      });
+      if (group.children.length > 0) wrap.appendChild(group);
+    }
+
+    function updateWordBoxes(mask) {
+      if (!mask || !mask.length) return;
+      if (state.lastMaskLen !== mask.length || $('wordBoxes').children.length === 0) buildWordBoxes(mask);
+      const curItem = mask.find(m => m.idx === state.cursorIdx);
+      if (!curItem || isSlotFilled(curItem)) state.cursorIdx = getFirstBlankIdx(mask, 0);
+
+      $('wordBoxes').querySelectorAll('.letter-slot').forEach(slot => {
+        const idx = Number(slot.dataset.idx);
+        const item = mask.find(m => m.idx === idx);
+        if (!item) return;
+        const inner = slot.querySelector('.letter-inner');
+        const front = slot.querySelector('.letter-front');
+        const back = slot.querySelector('.letter-back');
+
+        if (item.type === 'matched' || state.localMatched[idx]) {
+          back.textContent = state.localMatched[idx] || item.char;
+          back.className = 'letter-back matched-back';
+          inner.classList.add('flipped');
+        } else if (item.type === 'hint') {
+          back.textContent = item.char;
+          back.className = 'letter-back hint-back';
+          inner.classList.add('flipped');
+        } else {
+          inner.classList.remove('flipped');
+          const wrongChar = state.wrongFlashIdx[idx] || '';
+          front.textContent = wrongChar;
+          front.classList.toggle('wrong-flash', Boolean(wrongChar));
+          front.classList.toggle('cursor', idx === state.cursorIdx);
+        }
+      });
+    }
+
+    function renderPodium(players) {
+      const sig = JSON.stringify(players.map(p => [p.id, p.name, p.score]));
+      if (state.podiumSignature === sig) return;
+      state.podiumSignature = sig;
+
+      const p1 = players[0] || null, p2 = players[1] || null, p3 = players[2] || null;
+      const col = (p, blockClass, medal) => p
+        ? `<div class="podium-col"><div class="podium-name">${p.name}</div><div class="podium-score">${p.score} pt</div><div class="podium-block ${blockClass}">${medal}</div></div>`
+        : `<div class="podium-col"></div>`;
+      $('podium').innerHTML = col(p3, 'p3', '3°') + col(p1, 'p1', '1°') + col(p2, 'p2', '2°');
+
+      const others = players.slice(3);
+      $('othersRank').innerHTML = others.map((p, idx) =>
+        `<div class="other-row"><span><strong>${idx + 4}°</strong> ${p.name}</span><strong>${p.score} pt</strong></div>`
+      ).join('');
+    }
+
+    function buildTileGrid(imageUrl) {
+      const grid = $('tileGrid');
+      grid.innerHTML = ''; state.tileEls = [];
+      const order = Array.from({ length: TILE_TOTAL }, (_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      state.tileOrder = order;
+      for (let r = 0; r < TILE_ROWS; r++) {
+        for (let c = 0; c < TILE_COLS; c++) {
+          const wrap = document.createElement('div'); wrap.className = 'tile-wrap';
+          const inner = document.createElement('div'); inner.className = 'tile-inner';
+          const front = document.createElement('div'); front.className = 'tile-front';
+          const back = document.createElement('div'); back.className = 'tile-back';
+          back.style.backgroundImage = `url("${imageUrl}")`;
+          back.style.backgroundSize = `${TILE_COLS * 100}% ${TILE_ROWS * 100}%`;
+          back.style.backgroundPosition = `${(c / (TILE_COLS - 1)) * 100}% ${(r / (TILE_ROWS - 1)) * 100}%`;
+          inner.appendChild(front); inner.appendChild(back); wrap.appendChild(inner);
+          grid.appendChild(wrap); state.tileEls.push(inner);
+        }
+      }
+    }
+
+    function updateTileFlip(progress) {
+      const revealedCount = Math.floor(Math.max(0, Math.min(1, progress)) * TILE_TOTAL);
+      for (let k = 0; k < state.tileOrder.length; k++) {
+        const el = state.tileEls[state.tileOrder[k]];
+        if (el) el.classList.toggle('flipped', k < revealedCount);
+      }
+    }
+
+    function launchConfetti() {
+      const colors = ['#6366f1', '#22c55e', '#facc15', '#ec4899', '#38bdf8', '#f97316'];
+      for (let i = 0; i < 42; i++) {
+        const piece = document.createElement('div'); piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (1.4 + Math.random() * 1.4) + 's';
+        piece.style.animationDelay = (Math.random() * 0.25) + 's';
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3000);
+      }
+    }
+
+    function showCorrectFx(points) {
+      $('fxCorrectText').textContent = `ESATTO! +${points} pt`;
+      const el = $('fxCorrect');
+      el.classList.remove('hidden'); el.style.animation = 'none'; el.offsetHeight; el.style.animation = '';
+      launchConfetti();
+      setTimeout(() => { el.classList.add('hidden'); }, 2200);
+    }
+
+    async function api(path, body = null) {
+      const opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method: 'GET' };
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.kicked) goBackHome(data.error || 'Sei stato espulso dalla stanza.');
+        throw new Error(data.error || 'Errore di connessione');
+      }
+      return data;
+    }
+
+    window.kickPlayer = async (targetId) => {
+      try {
+        const data = await api('/api/kick', { code: state.code, playerId: state.playerId, targetId });
+        render(data.room);
+      } catch (e) { $('playMsg').className = 'msg err'; $('playMsg').textContent = e.message; }
+    };
+
+    $('startBtn').onclick = startRound;
+    $('nextRoundBtn').onclick = startRound;
+    $('restartBtn').onclick = startRound;
+
+    $('skipBtn').onclick = async () => {
+      try {
+        const data = await api('/api/skip', { code: state.code, playerId: state.playerId });
+        render(data.room);
+      } catch (e) { $('playMsg').className = 'msg err'; $('playMsg').textContent = e.message; }
+    };
+
+    async function startRound() {
+      $('playMsg').className = 'msg';
+      $('playMsg').textContent = 'Carico fotogramma casuale...';
+      try {
+        const data = await api('/api/start', { code: state.code, playerId: state.playerId });
+        render(data.room);
+      } catch (e) { $('playMsg').textContent = e.message; }
+    }
+
+    function enterRoom(playerId, room) {
+      state.playerId = playerId; state.code = room.code; state.podiumSignature = '';
+      $('homeView').classList.add('hidden');
+      $('nameView').classList.add('hidden');
+      $('gameView').classList.remove('hidden');
+      render(room);
+      if (state.pollTimer) clearInterval(state.pollTimer);
+      state.pollTimer = setInterval(async () => {
+        try {
+          const data = await api(`/api/state?code=${encodeURIComponent(state.code)}&playerId=${encodeURIComponent(state.playerId)}`);
+          render(data.room);
+        } catch (_) {}
+      }, 1000);
+    }
+
+    function render(room) {
+      state.room = room;
+      const isHost = room.hostId === state.playerId;
+      const isHard = room.difficulty === 'hard';
+      const diffLabels = { easy: 'Facile', medium: 'Medio', hard: 'Difficile' };
+      const modeLabels = { blur: 'Con sfocatura', pixel: 'Pixel', clear: 'Nitida' };
+      $('topCode').textContent = room.code;
+      $('topCategory').textContent = room.categoryLabel || 'Film';
+
+      if (room.state === 'ended') {
+        $('topRoundWrap').classList.add('hidden');
+      } else {
+        $('topRoundWrap').classList.remove('hidden');
+        $('topRound').textContent = `${room.round}/${room.maxRounds}`;
+      }
+
+      $('lobbyPanel').classList.toggle('hidden', room.state !== 'lobby');
+      $('playPanel').classList.toggle('hidden', room.state !== 'playing' && room.state !== 'reveal');
+      $('endPanel').classList.toggle('hidden', room.state !== 'ended');
+
+      if (room.state === 'lobby') {
+        $('lobbyCode').textContent = room.code;
+        const penTxt = (room.difficulty === 'hard' && room.hardPenalty) ? ' · Stop 3s' : '';
+        $('lobbyInfo').textContent = `${room.maxRounds} round · ${diffLabels[room.difficulty] || 'Medio'}${penTxt} · ${modeLabels[room.imageMode] || 'Con sfocatura'}`;
+        $('startBtn').classList.toggle('hidden', !isHost);
+        $('waitingHost').classList.toggle('hidden', isHost);
+      }
+
+      if ((room.state === 'playing' || room.state === 'reveal') && room.movie) {
+        state.podiumSignature = '';
+        const img = $('movieImg'), tileGrid = $('tileGrid');
+        if (state.lastImg !== room.movie.imageUrl) {
+          state.lastImg = room.movie.imageUrl;
+          img.src = room.movie.imageUrl;
+          $('fxCorrect').classList.add('hidden');
+          clearHardCooldown();
+          state.wrongFlashIdx = {}; state.localMatched = {};
+          state.solutionChars = isHard ? [] : decodeSolution(room.movie.solutionB64);
+          state.cursorIdx = isHard ? -1 : getFirstBlankIdx(room.movie.titleMask, 0);
+          $('freeGuessInput').value = '';
+          $('suggestionsList').classList.add('hidden');
+          $('playMsg').className = 'msg';
+          $('playMsg').textContent = isHard
+            ? 'Scrivi il titolo e scegli dai suggerimenti'
+            : 'Tocca le caselle per scrivere';
+          buildTileGrid(room.movie.imageUrl);
+          if (!isHard) buildWordBoxes(room.movie.titleMask || []);
+        } else if (!isHard && room.movie.solutionB64 && !state.solutionChars.length) {
+          state.solutionChars = decodeSolution(room.movie.solutionB64);
+        }
+
+        img.style.objectPosition = `${room.movie.cropX}% ${room.movie.cropY}%`;
+        if (!isHard) updateWordBoxes(room.movie.titleMask || []);
+
+        const revealSec = room.blurDurationSec || 13, e = room.elapsedSec || 0;
+        const isFullyShown = room.state === 'reveal' || (room.me && room.me.guessedThisRound);
+
+        if (room.imageMode === 'pixel' && !isFullyShown) {
+          img.style.transform = 'scale(1)'; img.style.filter = 'blur(0px)';
+          tileGrid.classList.remove('hidden');
+          updateTileFlip(e / revealSec);
+        } else {
+          tileGrid.classList.add('hidden');
+          const startBlur = 8, startScale = room.difficulty === 'easy' ? 2.1 : room.difficulty === 'hard' ? 3.5 : 2.8;
+          let scale = 1, blur = 0;
+          if (!isFullyShown && room.imageMode !== 'clear' && e < revealSec) {
+            const p = e / revealSec;
+            blur = Math.max(0, startBlur * (1 - p));
+            scale = 1 + (startScale - 1) * (1 - p);
+          }
+          img.style.transform = `scale(${scale.toFixed(2)})`;
+          img.style.filter = `blur(${blur.toFixed(2)}px)`;
+        }
+
+        $('timerBadge').textContent = room.state === 'playing' ? `${room.remainingSec}s` : (room.skippedByVote ? 'Saltato' : 'Fine round');
+        if (room.movie.year && room.state === 'playing') {
+          $('hintBadge').textContent = `Indizio anno: ${room.movie.year}`;
+          $('hintBadge').classList.remove('hidden');
+        } else {
+          $('hintBadge').classList.add('hidden');
+        }
+
+        const revealed = room.state === 'reveal';
+        if (revealed) clearHardCooldown();
+        $('revealBox').classList.toggle('hidden', !revealed);
+        if (revealed) {
+          $('revealLabel').textContent = room.skippedByVote ? 'Film saltato! Era:' : 'Il film era:';
+          $('revealTitle').textContent = `${room.movie.title} (${room.movie.year || '?'})`;
+        }
+
+        const canGuess = room.state === 'playing' && room.me && !room.me.guessedThisRound;
+        $('wordBoxes').classList.toggle('hidden', !canGuess || isHard);
+        $('freeGuessWrap').classList.toggle('hidden', !canGuess || !isHard);
+        $('skipBtn').classList.toggle('hidden', !canGuess);
+
+        const skipBtn = $('skipBtn');
+        const voted = room.me && room.me.votedSkip;
+        skipBtn.classList.toggle('voted', Boolean(voted));
+        skipBtn.textContent = voted ? `Annulla voto skip (${room.skipVotes}/${room.totalPlayers})` : `Salta film (${room.skipVotes}/${room.totalPlayers})`;
+        $('nextRoundBtn').classList.toggle('hidden', !(revealed && isHost));
+      }
+
+      if (room.state === 'ended') {
+        clearHardCooldown();
+        renderPodium(room.players);
+        $('restartBtn').classList.toggle('hidden', !isHost);
+      }
+
+      $('playersList').innerHTML = room.players.map((p, i) => `
+        <div class="player ${p.guessedThisRound ? 'ok' : p.votedSkip ? 'skip' : ''}">
+          <span>${i + 1}. ${p.name}${p.id === room.hostId ? ' 👑' : ''}${p.guessedThisRound ? ' ✅' : ''}${p.votedSkip && !p.guessedThisRound ? ' ⏭️' : ''}</span>
+          <span class="player-right">
+            <strong>${p.score} pt</strong>
+            ${isHost && p.id !== state.playerId ? `<button type="button" class="kick-btn" onclick="kickPlayer('${p.id}')">Espelli</button>` : ''}
+          </span>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
