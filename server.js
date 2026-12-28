@@ -15,27 +15,59 @@ const ALLOWED_MODES = ['blur', 'clear', 'pixel'];
 
 // Se vuoi aggiungere VERE scene casuali prese da siti di screencaps,
 // aggiungi qui l'ID TMDB del film con l'array di URL diretti delle immagini.
-// Esempio: 863: ["https://...", "https://..."] (863 è Toy Story 2)
-const CUSTOM_FRAMES = {
-  // 863: []
+const CUSTOM_FRAMES = {};
+
+// Liste curate con SOLO i film più famosi (zero serie TV, zero titoli sconosciuti)
+const MOVIE_LISTS = {
+  disney_pixar: [
+    // Grandi Classici Disney
+    "Biancaneve e i sette nani", "Pinocchio", "Fantasia", "Dumbo", "Bambi",
+    "Cenerentola", "Alice nel Paese delle Meraviglie", "Le avventure di Peter Pan",
+    "Lilli e il vagabondo", "La bella addormentata nel bosco", "La carica dei 101",
+    "La spada nella roccia", "Il libro della giungla", "Gli Aristogatti",
+    "Robin Hood", "Le avventure di Winnie the Pooh", "Red e Toby nemiciamici",
+    "La Sirenetta", "La bella e la bestia", "Aladdin", "Il re leone",
+    "Pocahontas", "Il gobbo di Notre Dame", "Hercules", "Mulan", "Tarzan",
+    "Le follie dell'imperatore", "Atlantis", "Lilo & Stitch", "Il pianeta del tesoro",
+    "Koda fratello orso", "La principessa e il ranocchio", "Rapunzel",
+    "Ralph Spaccatutto", "Frozen", "Big Hero 6", "Zootropolis", "Oceania",
+    "Encanto", "Elemental",
+    // Grandi Classici Pixar
+    "Toy Story", "A Bug's Life", "Toy Story 2", "Monsters & Co.",
+    "Alla ricerca di Nemo", "Gli Incredibili", "Cars", "Ratatouille",
+    "WALL-E", "Up", "Toy Story 3", "Ribelle", "Monsters University",
+    "Inside Out", "Il viaggio di Arlo", "Alla ricerca di Dory", "Coco",
+    "Gli Incredibili 2", "Toy Story 4", "Onward", "Soul", "Luca",
+    "Red", "Inside Out 2"
+  ],
+  marvel: [
+    // SOLO film Marvel più famosi (niente serie TV)
+    "Iron Man", "Iron Man 2", "Iron Man 3",
+    "Thor", "Thor: The Dark World", "Thor: Ragnarok", "Thor: Love and Thunder",
+    "Captain America: Il primo Vendicatore", "Captain America: The Winter Soldier", "Captain America: Civil War",
+    "The Avengers", "Avengers: Age of Ultron", "Avengers: Infinity War", "Avengers: Endgame",
+    "Guardiani della Galassia", "Guardiani della Galassia Vol. 2", "Guardiani della Galassia Vol. 3",
+    "Ant-Man", "Ant-Man and the Wasp",
+    "Doctor Strange", "Doctor Strange nel Multiverso della Follia",
+    "Spider-Man: Homecoming", "Spider-Man: Far From Home", "Spider-Man: No Way Home",
+    "Spider-Man", "Spider-Man 2", "Spider-Man 3",
+    "The Amazing Spider-Man", "Black Panther", "Black Panther: Wakanda Forever",
+    "Captain Marvel", "Black Widow", "Shang-Chi", "Deadpool", "Deadpool 2",
+    "Deadpool & Wolverine", "Logan", "X-Men", "X-Men: Giorni di un futuro passato",
+    "Venom", "Spider-Man: Un nuovo universo", "Spider-Man: Across the Spider-Verse"
+  ],
+  star_wars: [
+    "Star Wars", "L'Impero colpisce ancora", "Il ritorno dello Jedi",
+    "La minaccia fantasma", "L'attacco dei cloni", "La vendetta dei Sith",
+    "Il risveglio della Forza", "Gli ultimi Jedi", "L'ascesa di Skywalker",
+    "Rogue One", "Solo: A Star Wars Story"
+  ]
 };
 
 const CATEGORIES = {
-  marvel: {
-    label: 'Marvel',
-    params: 'with_companies=420|7505&sort_by=vote_count.desc&vote_count.gte=2500',
-    maxPage: 3
-  },
-  disney_pixar: {
-    label: 'Disney & Pixar',
-    params: 'with_companies=2|3|6125&with_genres=16&sort_by=vote_count.desc&vote_count.gte=2500',
-    maxPage: 4
-  },
-  star_wars: {
-    label: 'Star Wars',
-    params: 'with_companies=1&with_keywords=11426|10256&sort_by=vote_count.desc&vote_count.gte=1500',
-    maxPage: 1
-  }
+  marvel: { label: 'Marvel' },
+  disney_pixar: { label: 'Disney & Pixar' },
+  star_wars: { label: 'Star Wars' }
 };
 
 function makeCode() {
@@ -136,7 +168,6 @@ function buildTitleMask(shortTitle, revealOrder, elapsedMs, matchedIndicesSet) {
   });
 }
 
-// Ricostruisce la risposta completa unendo le lettere già fisse (verdi + gialle) con quelle nuove digitate
 function reconstructGuess(shortTitle, revealOrder, elapsedMs, matchedIndicesSet, newTyped) {
   const chars = Array.from(shortTitle || '');
   const revealedSet = getTimedHintSet(revealOrder, elapsedMs);
@@ -159,22 +190,23 @@ function reconstructGuess(shortTitle, revealOrder, elapsedMs, matchedIndicesSet,
 }
 
 async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medium', usedIds = [], usedImages = []) {
-  const cat = CATEGORIES[categoryKey] || CATEGORIES.disney_pixar;
+  const titleList = MOVIE_LISTS[categoryKey] || MOVIE_LISTS.disney_pixar;
 
-  for (let attempt = 0; attempt < 15; attempt++) {
-    const page = Math.floor(Math.random() * cat.maxPage) + 1;
-    const discoverUrl = `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=it-IT&include_adult=false&${cat.params}&page=${page}`;
-    const res = await fetch(discoverUrl);
-    if (!res.ok) throw new Error('Errore TMDB discover: ' + res.status);
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const queryTitle = titleList[Math.floor(Math.random() * titleList.length)];
+    const searchUrl = `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&language=it-IT&include_adult=false&query=${encodeURIComponent(queryTitle)}`;
+    const res = await fetch(searchUrl);
+    if (!res.ok) continue;
     const data = await res.json();
-    let list = (data.results || []).filter(m => m.id && m.title && !usedIds.includes(m.id));
-    if (!list.length) list = (data.results || []).filter(m => m.id && m.title);
-    if (!list.length) continue;
+    const results = data.results || [];
+    if (!results.length) continue;
 
-    const movie = list[Math.floor(Math.random() * list.length)];
+    // Prende il risultato più votato/famoso che corrisponde al titolo cercato
+    const movie = results.sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0))[0];
+    if (!movie || !movie.id) continue;
+    if (usedIds.includes(movie.id) && usedIds.length < titleList.length - 1) continue;
+
     let imageUrl = null;
-
-    // 1. Se hai inserito veri frame manuali per questo film, usa quelli!
     const customList = CUSTOM_FRAMES[movie.id];
     if (customList && customList.length > 0) {
       const available = customList.filter(u => !usedImages.includes(u));
@@ -182,7 +214,6 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
       imageUrl = pool[Math.floor(Math.random() * pool.length)];
     }
 
-    // 2. Altrimenti usa TMDB backdrops senza testo, evitando di ripetere le stesse immagini
     if (!imageUrl) {
       const imgUrl = `https://api.themoviedb.org/3/movie/${movie.id}/images?api_key=${TMDB_API_KEY}`;
       const imgRes = await fetch(imgUrl);
@@ -192,19 +223,14 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
       let frames = (imgData.backdrops || []).filter(b => b.file_path && b.iso_639_1 === null && b.width >= 800);
       if (frames.length === 0) continue;
 
-      // Rimuove immagini già usate in questa sessione
       const unused = frames.filter(b => !usedImages.includes(`https://image.tmdb.org/t/p/w1280${b.file_path}`));
       if (unused.length > 0) frames = unused;
 
-      // Ordina per vote_count crescente: le prime sono le meno popolari/promozionali
       frames.sort((a, b) => (a.vote_count || 0) - (b.vote_count || 0));
 
-      if (difficulty === 'easy') {
-        // Facile: va bene qualsiasi
-      } else if (difficulty === 'medium') {
+      if (difficulty === 'medium') {
         if (frames.length >= 6) frames = frames.slice(0, Math.ceil(frames.length * 0.7));
-      } else {
-        // Difficile: esclude le top 3 più votate (copertine ufficiali)
+      } else if (difficulty === 'hard') {
         if (frames.length >= 6) frames = frames.slice(0, Math.max(2, frames.length - 3));
       }
 
@@ -228,7 +254,8 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
         movie.title,
         shortTitle,
         movie.original_title,
-        getShortTitle(movie.original_title)
+        getShortTitle(movie.original_title),
+        queryTitle
       ].filter(Boolean),
       hintOrder: buildHintSchedule(shortTitle)
     };
@@ -474,7 +501,6 @@ const server = http.createServer(async (req, res) => {
       const shortTitle = room.currentMovie.shortTitle || room.currentMovie.title;
       const hintOrder = room.currentMovie.hintOrder || [];
 
-      // Ricostruisce la parola unendo le lettere fisse (verdi/gialle) con quelle nuove digitate
       const combinedGuess = reconstructGuess(shortTitle, hintOrder, elapsed, matchedSet, guess);
 
       player.attempts += 1;
@@ -491,7 +517,6 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { correct: true, points, room: sanitizeRoom(room, playerId) });
       }
 
-      // Salva le nuove lettere giuste nelle caselle rimaste vuote
       const shortChars = Array.from(shortTitle);
       const revealedSet = getTimedHintSet(hintOrder, elapsed);
       const typedLetters = Array.from((guess || '').replace(/[^a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/g, ''));
