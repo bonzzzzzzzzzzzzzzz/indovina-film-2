@@ -43,7 +43,10 @@ function normalizeTitle(str) {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    // Rimuove tutta la punteggiatura (trattini, due punti, apostrofi, ecc.)
     .replace(/[^a-z0-9\s]/g, ' ')
+    // Rimuove parole "di riempimento" comuni (articoli e congiunzioni)
+    .replace(/\b(il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|di|da|in|e|ed|the|a|an|of|and)\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -51,12 +54,21 @@ function normalizeTitle(str) {
 function checkGuess(guess, titles) {
   const g = normalizeTitle(guess);
   if (g.length < 2) return false;
+  const gWords = g.split(' ').filter(Boolean);
+
   return titles.some(t => {
     const nt = normalizeTitle(t);
     if (!nt) return false;
     if (g === nt) return true;
-    // Accetta piccole omissioni su titoli lunghi (es. senza "il", "the" o sottotitolo)
-    if (nt.length >= 6 && g.length >= Math.max(4, Math.floor(nt.length * 0.65)) && nt.includes(g)) return true;
+    // Se la risposta è contenuta nel titolo (o viceversa) ed è abbastanza lunga
+    if (nt.length >= 5 && g.length >= Math.max(4, Math.floor(nt.length * 0.6)) && (nt.includes(g) || g.includes(nt))) {
+      return true;
+    }
+    // Se tutte le parole chiave scritte dall'utente combaciano con quelle del titolo
+    const ntWords = nt.split(' ').filter(Boolean);
+    if (gWords.length >= 2 && gWords.every(w => ntWords.includes(w))) {
+      return true;
+    }
     return false;
   });
 }
