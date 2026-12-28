@@ -17,10 +17,10 @@ const ALLOWED_MODES = ['blur', 'clear', 'pixel'];
 // aggiungi qui l'ID TMDB del film con l'array di URL diretti delle immagini.
 const CUSTOM_FRAMES = {};
 
-// Liste curate con SOLO i film più famosi (zero serie TV, zero titoli sconosciuti)
+// Liste curate con SOLO i film più famosi
 const MOVIE_LISTS = {
   disney_pixar: [
-    // Grandi Classici Disney
+    // Grandi Classici Disney (SOLO animazione)
     "Biancaneve e i sette nani", "Pinocchio", "Fantasia", "Dumbo", "Bambi",
     "Cenerentola", "Alice nel Paese delle Meraviglie", "Le avventure di Peter Pan",
     "Lilli e il vagabondo", "La bella addormentata nel bosco", "La carica dei 101",
@@ -28,20 +28,19 @@ const MOVIE_LISTS = {
     "Robin Hood", "Le avventure di Winnie the Pooh", "Red e Toby nemiciamici",
     "La Sirenetta", "La bella e la bestia", "Aladdin", "Il re leone",
     "Pocahontas", "Il gobbo di Notre Dame", "Hercules", "Mulan", "Tarzan",
-    "Le follie dell'imperatore", "Atlantis", "Lilo & Stitch", "Il pianeta del tesoro",
-    "Koda fratello orso", "La principessa e il ranocchio", "Rapunzel",
-    "Ralph Spaccatutto", "Frozen", "Big Hero 6", "Zootropolis", "Oceania",
-    "Encanto", "Elemental",
-    // Grandi Classici Pixar
-    "Toy Story", "A Bug's Life", "Toy Story 2", "Monsters & Co.",
-    "Alla ricerca di Nemo", "Gli Incredibili", "Cars", "Ratatouille",
-    "WALL-E", "Up", "Toy Story 3", "Ribelle", "Monsters University",
+    "Le follie dell'imperatore", "Atlantis - L'impero perduto", "Lilo & Stitch",
+    "Il pianeta del tesoro", "Koda fratello orso", "La principessa e il ranocchio",
+    "Rapunzel - L'intreccio della torre", "Ralph Spaccatutto", "Frozen - Il regno di ghiaccio",
+    "Big Hero 6", "Zootropolis", "Oceania", "Encanto", "Elemental",
+    // Grandi Classici Pixar (SOLO animazione)
+    "Toy Story", "A Bug's Life - Megaminimondo", "Toy Story 2", "Monsters & Co.",
+    "Alla ricerca di Nemo", "Gli Incredibili", "Cars - Motori ruggenti", "Ratatouille",
+    "WALL-E", "Up", "Toy Story 3", "Ribelle - The Brave", "Monsters University",
     "Inside Out", "Il viaggio di Arlo", "Alla ricerca di Dory", "Coco",
     "Gli Incredibili 2", "Toy Story 4", "Onward", "Soul", "Luca",
     "Red", "Inside Out 2"
   ],
   marvel: [
-    // SOLO film Marvel più famosi (niente serie TV)
     "Iron Man", "Iron Man 2", "Iron Man 3",
     "Thor", "Thor: The Dark World", "Thor: Ragnarok", "Thor: Love and Thunder",
     "Captain America: Il primo Vendicatore", "Captain America: The Winter Soldier", "Captain America: Civil War",
@@ -192,16 +191,22 @@ function reconstructGuess(shortTitle, revealOrder, elapsedMs, matchedIndicesSet,
 async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medium', usedIds = [], usedImages = []) {
   const titleList = MOVIE_LISTS[categoryKey] || MOVIE_LISTS.disney_pixar;
 
-  for (let attempt = 0; attempt < 20; attempt++) {
+  for (let attempt = 0; attempt < 25; attempt++) {
     const queryTitle = titleList[Math.floor(Math.random() * titleList.length)];
     const searchUrl = `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&language=it-IT&include_adult=false&query=${encodeURIComponent(queryTitle)}`;
     const res = await fetch(searchUrl);
     if (!res.ok) continue;
     const data = await res.json();
-    const results = data.results || [];
+    let results = data.results || [];
+
+    // Per Disney & Pixar: SCARTA tutti i remake live-action! Tiene SOLO film di animazione (genre_id 16)
+    if (categoryKey === 'disney_pixar') {
+      results = results.filter(m => Array.isArray(m.genre_ids) && m.genre_ids.includes(16));
+    }
+
     if (!results.length) continue;
 
-    // Prende il risultato più votato/famoso che corrisponde al titolo cercato
+    // Prende il risultato più votato/famoso tra quelli filtrati
     const movie = results.sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0))[0];
     if (!movie || !movie.id) continue;
     if (usedIds.includes(movie.id) && usedIds.length < titleList.length - 1) continue;
