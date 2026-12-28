@@ -72,6 +72,51 @@ function checkGuess(guess, titles) {
   });
 }
 
+// Genera l'ordine casuale in cui verranno rivelate le lettere del titolo
+function buildHintSchedule(title) {
+  const chars = Array.from(title || '');
+  const letterIndices = [];
+  for (let i = 0; i < chars.length; i++) {
+    if (/[a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/.test(chars[i])) {
+      letterIndices.push(i);
+    }
+  }
+  // Mescola gli indici delle lettere
+  for (let i = letterIndices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [letterIndices[i], letterIndices[j]] = [letterIndices[j], letterIndices[i]];
+  }
+  // Rivela al massimo ~45% delle lettere (minimo 1, almeno 1 lettera ogni tot in base alla lunghezza)
+  const maxReveal = Math.max(1, Math.floor(letterIndices.length * 0.45));
+  return letterIndices.slice(0, maxReveal);
+}
+
+// Costruisce la maschera da inviare al client: '' per lettere nascoste, lettera per indizi, simbolo per spazi/punteggiatura
+function buildTitleMask(title, revealOrder, elapsedMs) {
+  const chars = Array.from(title || '');
+  const totalHints = revealOrder.length;
+  // Gli indizi escono progressivamente tra i 5s e i 34s del round
+  const startMs = 5000;
+  const endMs = ROUND_DURATION_MS - 6000;
+  let countToReveal = 0;
+  if (elapsedMs >= startMs && totalHints > 0) {
+    const progress = Math.min(1, (elapsedMs - startMs) / (endMs - startMs));
+    countToReveal = Math.floor(progress * totalHints);
+  }
+  const revealedSet = new Set(revealOrder.slice(0, countToReveal));
+
+  return chars.map((ch, idx) => {
+    const isAlphaNum = /[a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/.test(ch);
+    if (!isAlphaNum) {
+      return { type: 'sep', char: ch };
+    }
+    if (revealedSet.has(idx)) {
+      return { type: 'hint', char: ch.toUpperCase() };
+    }
+    return { type: 'blank', char: '' };
+  });
+}
+
 async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medium', usedIds = []) {
   const cat = CATEGORIES[categoryKey] || CATEGORIES.disney_pixar;
 
@@ -93,21 +138,17 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
     if (!imgRes.ok) continue;
     const imgData = await imgRes.json();
 
-    // Solo backdrops SENZA testo (iso_639_1 === null) e in alta risoluzione
     let frames = (imgData.backdrops || []).filter(b => b.file_path && b.iso_639_1 === null && b.width >= 800);
     if (frames.length === 0) continue;
 
-    // Ordina per vote_count CRESCENTE così le immagini meno usate/meno promozionali stanno davanti!
     frames.sort((a, b) => (a.vote_count || 0) - (b.vote_count || 0));
 
-    // Prende dalla fetta meno iconica in base alla difficoltà
     if (difficulty === 'easy') {
       if (frames.length >= 6) frames = frames.slice(0, Math.min(frames.length, 10));
     } else if (difficulty === 'medium') {
       if (frames.length >= 8) frames = frames.slice(0, Math.ceil(frames.length * 0.6));
       else if (frames.length >= 4) frames = frames.slice(0, frames.length - 2);
     } else {
-      // hard: esclude sempre le prime più votate/iconiche (che sono i wallpaper ufficiali)
       if (frames.length >= 8) frames = frames.slice(0, Math.max(3, Math.ceil(frames.length * 0.35)));
       else if (frames.length >= 3) frames = frames.slice(0, frames.length - 1);
     }
@@ -123,7 +164,8 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
       imageUrl: `https://image.tmdb.org/t/p/w1280${chosen.file_path}`,
       cropX: Math.floor(Math.random() * 68) + 16,
       cropY: Math.floor(Math.random() * 68) + 16,
-      titlesToMatch: [movie.title, movie.original_title].filter(Boolean)
+      titlesToMatch: [movie.title, movie.original_title].filter(Boolean),
+      hintOrder: buildHintSchedule(movie.title)
     };
   }
   throw new Error('Impossibile trovare un film con fotogrammi senza testo. Riprova.');
@@ -135,12 +177,14 @@ function sanitizeRoom(room, playerId) {
     finishRound(room);
   }
 
-  const players = Object.values(room.players)
+  const allPlayers = Object.values(room.players);
+  const players = allPlayers
     .map(p => ({
       id: p.id,
       name: p.name,
       score: p.score,
       guessedThisRound: p.guessedThisRound,
+      votedSkip: Boolean(p.votedSkip),
       attempts: p.attempts
     }))
     .sort((a, b) => b.score - a.score);
@@ -148,6 +192,9 @@ function sanitizeRoom(room, playerId) {
   const me = room.players[playerId] || null;
   const elapsed = room.roundStartedAt ? Math.max(0, now - room.roundStartedAt) : 0;
   const remainingSec = room.state === 'playing' ? Math.max(0, Math.ceil((room.roundEndsAt - now) / 1000)) : 0;
+
+  const skipVotes = allPlayers.filter(p => p.votedSkip).length;
+  const totalPlayers = allPlayers.length;
 
   return {
     code: room.code,
@@ -163,13 +210,23 @@ function sanitizeRoom(room, playerId) {
     maxRounds: room.maxRounds,
     remainingSec,
     elapsedSec: Math.floor(elapsed / 1000),
+    skipVotes,
+    totalPlayers,
+    skippedByVote: Boolean(room.skippedByVote),
     players,
-    me,
+    me: me ? {
+      id: me.id,
+      name: me.name,
+      score: me.score,
+      guessedThisRound: me.guessedThisRound,
+      votedSkip: Boolean(me.votedSkip)
+    } : null,
     movie: room.currentMovie
       ? {
           imageUrl: room.currentMovie.imageUrl,
           cropX: room.currentMovie.cropX,
           cropY: room.currentMovie.cropY,
+          titleMask: buildTitleMask(room.currentMovie.title, room.currentMovie.hintOrder || [], room.state === 'reveal' ? ROUND_DURATION_MS : elapsed),
           year: room.state === 'reveal' || elapsed >= BLUR_DURATION_MS ? room.currentMovie.year : null,
           title: room.state === 'reveal' || room.state === 'ended' ? room.currentMovie.title : null,
           originalTitle: room.state === 'reveal' || room.state === 'ended' ? room.currentMovie.originalTitle : null
@@ -180,14 +237,16 @@ function sanitizeRoom(room, playerId) {
   };
 }
 
-function finishRound(room) {
+function finishRound(room, skipped = false) {
   if (room.state !== 'playing') return;
   room.state = 'reveal';
+  room.skippedByVote = skipped;
   room.roundEndsAt = Date.now();
 }
 
 async function startNextRound(room) {
   room.lastError = null;
+  room.skippedByVote = false;
   room.round += 1;
   if (room.round > room.maxRounds) {
     room.state = 'ended';
@@ -202,6 +261,7 @@ async function startNextRound(room) {
   room.state = 'playing';
   for (const p of Object.values(room.players)) {
     p.guessedThisRound = false;
+    p.votedSkip = false;
     p.attempts = 0;
   }
 }
@@ -263,8 +323,9 @@ const server = http.createServer(async (req, res) => {
         hostId: playerId,
         state: 'lobby',
         round: 0,
+        skippedByVote: false,
         players: {
-          [playerId]: { id: playerId, name: cleanName, score: 0, guessedThisRound: false, attempts: 0 }
+          [playerId]: { id: playerId, name: cleanName, score: 0, guessedThisRound: false, votedSkip: false, attempts: 0 }
         },
         currentMovie: null,
         roundStartedAt: 0,
@@ -283,7 +344,7 @@ const server = http.createServer(async (req, res) => {
       if (!room) return sendJson(res, 404, { error: 'Stanza non trovata. Controlla il codice.' });
       const cleanName = (name || 'Giocatore').trim().slice(0, 20) || 'Giocatore';
       const playerId = crypto.randomUUID();
-      room.players[playerId] = { id: playerId, name: cleanName, score: 0, guessedThisRound: false, attempts: 0 };
+      room.players[playerId] = { id: playerId, name: cleanName, score: 0, guessedThisRound: false, votedSkip: false, attempts: 0 };
       return sendJson(res, 200, { playerId, room: sanitizeRoom(room, playerId) });
     }
 
@@ -309,6 +370,24 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { room: sanitizeRoom(room, playerId) });
     }
 
+    // Voto per saltare il film (solo se TUTTI i giocatori votano)
+    if (req.method === 'POST' && url.pathname === '/api/skip') {
+      const { code, playerId } = await readJson(req);
+      const room = rooms.get((code || '').trim().toUpperCase());
+      if (!room || !room.players[playerId]) return sendJson(res, 404, { error: 'Stanza o giocatore non trovato.' });
+      if (room.state !== 'playing') return sendJson(res, 200, { room: sanitizeRoom(room, playerId) });
+
+      const player = room.players[playerId];
+      player.votedSkip = !player.votedSkip;
+
+      const allPlayers = Object.values(room.players);
+      const everyoneSkipped = allPlayers.length > 0 && allPlayers.every(p => p.votedSkip);
+      if (everyoneSkipped) {
+        finishRound(room, true);
+      }
+      return sendJson(res, 200, { skipped: everyoneSkipped, room: sanitizeRoom(room, playerId) });
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/guess') {
       const { code, playerId, guess } = await readJson(req);
       const room = rooms.get((code || '').trim().toUpperCase());
@@ -328,7 +407,7 @@ const server = http.createServer(async (req, res) => {
         if (!room.lastWinner) room.lastWinner = player.name;
 
         const everyoneDone = Object.values(room.players).every(p => p.guessedThisRound);
-        if (everyoneDone) finishRound(room);
+        if (everyoneDone) finishRound(room, false);
         return sendJson(res, 200, { correct: true, points, room: sanitizeRoom(room, playerId) });
       }
       return sendJson(res, 200, { correct: false, room: sanitizeRoom(room, playerId) });
