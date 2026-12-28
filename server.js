@@ -9,25 +9,27 @@ const PORT = process.env.PORT || 3000;
 
 const rooms = new Map(); // code -> room object
 const ROUND_DURATION_MS = 40000; // 40 secondi a round
-const BLUR_DURATION_MS = 20000;  // La sfocatura si toglie dopo 20 secondi (a metà round)
+const BLUR_DURATION_MS = 20000;  // Sfocatura / pixel completati dopo 20 secondi (a metà round)
 const ALLOWED_ROUNDS = [5, 10, 20];
+const ALLOWED_DIFFICULTIES = ['easy', 'medium', 'hard'];
+const ALLOWED_MODES = ['blur', 'clear', 'pixel'];
 
-// Configurazione filtri TMDB per le 3 categorie
+// Configurazione filtri TMDB per le 3 categorie (solo film più famosi, inclusi i vecchi classici)
 const CATEGORIES = {
   marvel: {
     label: 'Marvel',
-    params: 'with_companies=420|7505&vote_count.gte=500',
-    maxPage: 5
+    params: 'with_companies=420|7505&sort_by=vote_count.desc&vote_count.gte=2500',
+    maxPage: 3
   },
   disney_pixar: {
-    label: 'Disney Pixar',
-    params: 'with_companies=2|3&with_genres=16&vote_count.gte=500',
-    maxPage: 6
+    label: 'Disney & Pixar',
+    params: 'with_companies=2|3|6125&sort_by=vote_count.desc&vote_count.gte=3000',
+    maxPage: 5
   },
   star_wars: {
     label: 'Star Wars',
-    params: 'with_companies=1&with_keywords=11426|10256&vote_count.gte=200',
-    maxPage: 2
+    params: 'with_companies=1&with_keywords=11426|10256&sort_by=vote_count.desc&vote_count.gte=1500',
+    maxPage: 1
   }
 };
 
@@ -43,9 +45,7 @@ function normalizeTitle(str) {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    // Rimuove tutta la punteggiatura (trattini, due punti, apostrofi, ecc.)
     .replace(/[^a-z0-9\s]/g, ' ')
-    // Rimuove parole "di riempimento" comuni (articoli e congiunzioni)
     .replace(/\b(il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|di|da|in|e|ed|the|a|an|of|and)\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -60,11 +60,9 @@ function checkGuess(guess, titles) {
     const nt = normalizeTitle(t);
     if (!nt) return false;
     if (g === nt) return true;
-    // Se la risposta è contenuta nel titolo (o viceversa) ed è abbastanza lunga
     if (nt.length >= 5 && g.length >= Math.max(4, Math.floor(nt.length * 0.6)) && (nt.includes(g) || g.includes(nt))) {
       return true;
     }
-    // Se tutte le parole chiave scritte dall'utente combaciano con quelle del titolo
     const ntWords = nt.split(' ').filter(Boolean);
     if (gWords.length >= 2 && gWords.every(w => ntWords.includes(w))) {
       return true;
@@ -73,12 +71,12 @@ function checkGuess(guess, titles) {
   });
 }
 
-async function fetchRandomMovie(categoryKey = 'disney_pixar', usedIds = []) {
+async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medium', usedIds = []) {
   const cat = CATEGORIES[categoryKey] || CATEGORIES.disney_pixar;
 
-  for (let attempt = 0; attempt < 10; attempt++) {
+  for (let attempt = 0; attempt < 12; attempt++) {
     const page = Math.floor(Math.random() * cat.maxPage) + 1;
-    const discoverUrl = `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=it-IT&sort_by=popularity.desc&include_adult=false&${cat.params}&page=${page}`;
+    const discoverUrl = `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=it-IT&include_adult=false&${cat.params}&page=${page}`;
     const res = await fetch(discoverUrl);
     if (!res.ok) throw new Error('Errore TMDB discover: ' + res.status);
     const data = await res.json();
@@ -94,12 +92,19 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', usedIds = []) {
     if (!imgRes.ok) continue;
     const imgData = await imgRes.json();
 
-    // Solo backdrops SENZA testo (iso_639_1 === null) — niente locandine né copertine con titolo
     let frames = (imgData.backdrops || []).filter(b => b.file_path && b.iso_639_1 === null && b.width >= 800);
     if (frames.length === 0) continue;
 
-    // Scarta il primo backdrop (di solito il più iconico/promozionale) se ce ne sono almeno 3
-    if (frames.length >= 3) frames = frames.slice(1);
+    if (difficulty === 'easy') {
+      if (frames.length >= 3) frames = frames.slice(1, Math.min(frames.length, 6));
+    } else if (difficulty === 'medium') {
+      if (frames.length >= 4) frames = frames.slice(2);
+      else if (frames.length >= 2) frames = frames.slice(1);
+    } else {
+      if (frames.length >= 6) frames = frames.slice(Math.floor(frames.length / 2));
+      else if (frames.length >= 3) frames = frames.slice(2);
+    }
+
     const chosen = frames[Math.floor(Math.random() * frames.length)];
 
     return {
@@ -109,8 +114,8 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', usedIds = []) {
       year: (movie.release_date || '').slice(0, 4),
       overview: movie.overview || '',
       imageUrl: `https://image.tmdb.org/t/p/w1280${chosen.file_path}`,
-      cropX: Math.floor(Math.random() * 60) + 20,
-      cropY: Math.floor(Math.random() * 60) + 20,
+      cropX: Math.floor(Math.random() * 64) + 18,
+      cropY: Math.floor(Math.random() * 64) + 18,
       titlesToMatch: [movie.title, movie.original_title].filter(Boolean)
     };
   }
@@ -141,10 +146,11 @@ function sanitizeRoom(room, playerId) {
     code: room.code,
     category: room.category,
     categoryLabel: (CATEGORIES[room.category] || CATEGORIES.disney_pixar).label,
-    imageMode: room.imageMode, // 'blur' | 'clear'
-    roundDurationSec: ROUND_DURATION_MS / 1000, // 40
-    blurDurationSec: BLUR_DURATION_MS / 1000,   // 20
-    state: room.state, // lobby | playing | reveal | ended
+    difficulty: room.difficulty,
+    imageMode: room.imageMode,
+    roundDurationSec: ROUND_DURATION_MS / 1000,
+    blurDurationSec: BLUR_DURATION_MS / 1000,
+    state: room.state,
     hostId: room.hostId,
     round: room.round,
     maxRounds: room.maxRounds,
@@ -157,7 +163,6 @@ function sanitizeRoom(room, playerId) {
           imageUrl: room.currentMovie.imageUrl,
           cropX: room.currentMovie.cropX,
           cropY: room.currentMovie.cropY,
-          // Rivela anno dopo 20 secondi (a metà round) o quando il round è finito
           year: room.state === 'reveal' || elapsed >= BLUR_DURATION_MS ? room.currentMovie.year : null,
           title: room.state === 'reveal' || room.state === 'ended' ? room.currentMovie.title : null,
           originalTitle: room.state === 'reveal' || room.state === 'ended' ? room.currentMovie.originalTitle : null
@@ -181,7 +186,7 @@ async function startNextRound(room) {
     room.state = 'ended';
     return;
   }
-  const movie = await fetchRandomMovie(room.category, room.usedMovieIds);
+  const movie = await fetchRandomMovie(room.category, room.difficulty, room.usedMovieIds);
   room.usedMovieIds.push(movie.id);
   room.currentMovie = movie;
   room.lastWinner = null;
@@ -229,14 +234,14 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
-    // Crea stanza
     if (req.method === 'POST' && url.pathname === '/api/create') {
-      const { name, category, maxRounds, imageMode } = await readJson(req);
+      const { name, category, maxRounds, imageMode, difficulty } = await readJson(req);
       const cleanName = (name || 'Giocatore').trim().slice(0, 20) || 'Giocatore';
       const validCategory = CATEGORIES[category] ? category : 'disney_pixar';
       const parsedRounds = Number(maxRounds);
       const validRounds = ALLOWED_ROUNDS.includes(parsedRounds) ? parsedRounds : 10;
-      const validImageMode = imageMode === 'clear' ? 'clear' : 'blur';
+      const validImageMode = ALLOWED_MODES.includes(imageMode) ? imageMode : 'blur';
+      const validDifficulty = ALLOWED_DIFFICULTIES.includes(difficulty) ? difficulty : 'medium';
 
       let code = makeCode();
       while (rooms.has(code)) code = makeCode();
@@ -244,6 +249,7 @@ const server = http.createServer(async (req, res) => {
       const room = {
         code,
         category: validCategory,
+        difficulty: validDifficulty,
         maxRounds: validRounds,
         imageMode: validImageMode,
         usedMovieIds: [],
@@ -263,7 +269,6 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { playerId, room: sanitizeRoom(room, playerId) });
     }
 
-    // Entra in stanza
     if (req.method === 'POST' && url.pathname === '/api/join') {
       const { code, name } = await readJson(req);
       const roomCode = (code || '').trim().toUpperCase();
@@ -275,7 +280,6 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { playerId, room: sanitizeRoom(room, playerId) });
     }
 
-    // Stato stanza (polling ogni secondo)
     if (req.method === 'GET' && url.pathname === '/api/state') {
       const code = (url.searchParams.get('code') || '').trim().toUpperCase();
       const playerId = url.searchParams.get('playerId') || '';
@@ -284,7 +288,6 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { room: sanitizeRoom(room, playerId) });
     }
 
-    // Avvia partita / prossimo round (solo host)
     if (req.method === 'POST' && url.pathname === '/api/start') {
       const { code, playerId } = await readJson(req);
       const room = rooms.get((code || '').trim().toUpperCase());
@@ -299,7 +302,6 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { room: sanitizeRoom(room, playerId) });
     }
 
-    // Invia tentativo
     if (req.method === 'POST' && url.pathname === '/api/guess') {
       const { code, playerId, guess } = await readJson(req);
       const room = rooms.get((code || '').trim().toUpperCase());
@@ -333,10 +335,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n🎬 Indovina il Film v2 pronto!`);
-  console.log(`   Sul PC:  http://localhost:${PORT}`);
-  console.log(`   Rete:    usa Cloudflare Tunnel su http://localhost:${PORT}\n`);
-  if (TMDB_API_KEY === 'LA_TUA_API_KEY_TMDB') {
-    console.log('⚠️  ATTENZIONE: ricordati di incollare la tua chiave API di TMDB in server.js!\n');
-  }
+  console.log(`\n🎬 Indovina il Film pronto su porta ${PORT}`);
 });
