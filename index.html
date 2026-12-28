@@ -7,55 +7,33 @@
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: #0f1115; color: #f1f5f9; min-height: 100vh; display: flex; justify-content: center; padding: 16px; overflow-x: hidden; }
-    .app { width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 14px; }
-    .card {
-      background: #181c24;
-      border: 1px solid #262c38;
-      border-radius: 16px;
-      padding: 18px;
-      animation: cardIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    @keyframes cardIn {
-      from { opacity: 0; transform: translateY(14px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
+    .app { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: #181c24; border: 1px solid #262c38; border-radius: 16px; padding: 18px; animation: cardIn 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
     h1 { margin: 0 0 6px; font-size: 1.6rem; text-align: center; }
     .sub { margin: 0 0 14px; text-align: center; color: #94a3b8; font-size: 0.92rem; }
     .label { font-size: 0.85rem; color: #94a3b8; font-weight: 600; margin: 10px 0 6px; }
-    input { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid #334155; background: #0f1115; color: #fff; font-size: 1rem; margin-bottom: 10px; transition: border-color 0.2s, box-shadow 0.2s; }
+    input { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid #334155; background: #0f1115; color: #fff; font-size: 1rem; margin-bottom: 10px; }
     input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.25); }
-    button {
-      width: 100%; padding: 13px; border: none; border-radius: 12px; background: #6366f1; color: #fff;
-      font-weight: 700; font-size: 1rem; cursor: pointer;
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s, box-shadow 0.25s, opacity 0.2s;
-    }
+    button { width: 100%; padding: 13px; border: none; border-radius: 12px; background: #6366f1; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; transition: transform 0.15s, background 0.2s, opacity 0.2s; }
     button:hover:not(:disabled) { transform: translateY(-1px); }
     button:active:not(:disabled) { transform: scale(0.96); }
     button.secondary { background: #262c38; margin-top: 8px; }
     button.skip-btn { background: #2b2130; border: 1px solid #6b21a8; color: #e9d5ff; margin-top: 8px; }
     button.skip-btn.voted { background: #7e22ce; border-color: #a855f7; color: #fff; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .back-btn { width: auto; padding: 6px 12px; font-size: 0.82rem; border-radius: 8px; background: #262c38; color: #e2e8f0; border: 1px solid #334155; }
+    .back-btn:hover { background: #334155; }
 
     .opt-group { display: flex; gap: 8px; margin-bottom: 6px; }
-    .opt-btn {
-      position: relative; overflow: hidden; flex: 1; padding: 11px 6px; border-radius: 10px;
-      background: #0f1115; border: 1.5px solid #334155; color: #cbd5e1;
-      font-size: 0.85rem; font-weight: 700; cursor: pointer; z-index: 1;
-    }
+    .opt-btn { position: relative; overflow: hidden; flex: 1; padding: 11px 6px; border-radius: 10px; background: #0f1115; border: 1.5px solid #334155; color: #cbd5e1; font-size: 0.85rem; font-weight: 700; cursor: pointer; z-index: 1; }
     .opt-btn::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s ease; z-index: -1; }
     .opt-btn:hover::before, .opt-btn.active::before { opacity: 1; }
     .opt-btn:hover, .opt-btn.active { color: #fff; transform: scale(1.03); }
-    .opt-btn::after {
-      content: ""; position: absolute; top: 0; left: -120%; width: 60%; height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.38), transparent);
-      transform: skewX(-20deg); z-index: -1;
-    }
+    .opt-btn::after { content: ""; position: absolute; top: 0; left: -120%; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.38), transparent); transform: skewX(-20deg); z-index: -1; }
     .opt-btn:hover::after { animation: sheenSweep 0.75s ease forwards; }
     @keyframes sheenSweep { to { left: 140%; } }
-
     .opt-marvel::before { background: linear-gradient(135deg, #991b1b, #e11d48, #7f1d1d); }
-    .opt-marvel:hover, .opt-marvel.active { border-color: #f43f5e; box-shadow: 0 0 18px rgba(225, 29, 72, 0.55); animation: marvelPulse 1.4s ease infinite; }
-    @keyframes marvelPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.22); } }
+    .opt-marvel:hover, .opt-marvel.active { border-color: #f43f5e; box-shadow: 0 0 18px rgba(225, 29, 72, 0.55); }
     .opt-disney::before { background: linear-gradient(135deg, #1d4ed8, #06b6d4, #1e3a8a); }
     .opt-disney:hover, .opt-disney.active { border-color: #38bdf8; box-shadow: 0 0 18px rgba(56, 189, 248, 0.55); }
     .opt-starwars::before { background: linear-gradient(135deg, #1c1917, #854d0e, #ca8a04); }
@@ -67,15 +45,15 @@
     .opt-hard::before { background: linear-gradient(135deg, #991b1b, #ef4444); }
     .opt-hard:hover, .opt-hard.active { border-color: #f87171; box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
     .opt-round::before { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
-    .opt-round:hover, .opt-round.active { border-color: #818cf8; box-shadow: 0 0 15px rgba(99, 102, 241, 0.5); }
+    .opt-round:hover, .opt-round.active { border-color: #818cf8; }
     .opt-blur::before { background: linear-gradient(135deg, #334155, #6366f1); }
-    .opt-blur:hover, .opt-blur.active { border-color: #a5b4fc; box-shadow: 0 0 16px rgba(129, 140, 248, 0.5); }
+    .opt-blur:hover, .opt-blur.active { border-color: #a5b4fc; }
     .opt-pixel::before { background: repeating-linear-gradient(45deg, #0f172a, #0f172a 6px, #312e81 6px, #312e81 12px); }
-    .opt-pixel:hover, .opt-pixel.active { border-color: #c084fc; box-shadow: 0 0 16px rgba(192, 132, 252, 0.5); }
+    .opt-pixel:hover, .opt-pixel.active { border-color: #c084fc; }
     .opt-clear::before { background: linear-gradient(135deg, #0284c7, #38bdf8); }
-    .opt-clear:hover, .opt-clear.active { border-color: #7dd3fc; box-shadow: 0 0 16px rgba(56, 189, 248, 0.55); }
+    .opt-clear:hover, .opt-clear.active { border-color: #7dd3fc; }
 
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pill { display: inline-block; background: #262c38; color: #c7d2fe; font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
     .code-box { font-size: 1.8rem; font-weight: 800; letter-spacing: 6px; text-align: center; background: #0f1115; padding: 12px; border-radius: 12px; border: 1px dashed #6366f1; margin: 10px 0; }
     .frame-wrap { width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 12px; background: #000; position: relative; border: 1px solid #334155; perspective: 900px; }
@@ -89,62 +67,45 @@
     .tile-front { background: #0a0c10; border: 1px solid rgba(255, 255, 255, 0.04); }
     .tile-back { transform: rotateY(180deg); background-repeat: no-repeat; }
 
-    .word-boxes-wrap {
-      position: relative; margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center;
-      gap: 6px 4px; padding: 10px 6px; cursor: text; border-radius: 12px;
-      background: rgba(15, 17, 21, 0.6); border: 1px solid #262c38;
-    }
+    .word-boxes-wrap { position: relative; margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; padding: 10px 6px; cursor: text; border-radius: 12px; background: rgba(15, 17, 21, 0.6); border: 1px solid #262c38; }
     .word-group { display: flex; gap: 4px; margin: 0 5px; }
-    .letter-slot { width: 28px; height: 36px; perspective: 500px; }
-    .letter-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .letter-slot { width: 29px; height: 37px; perspective: 500px; }
+    .letter-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
     .letter-inner.flipped { transform: rotateY(180deg); }
-    .letter-front, .letter-back {
-      position: absolute; inset: 0; border-radius: 6px; display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 1.05rem; text-transform: uppercase; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-    }
-    .letter-front { background: #0f1115; border: 1.5px solid #334155; color: #f8fafc; }
-    .letter-front.filled { border-color: #6366f1; background: #1e1b4b; }
+    .letter-front, .letter-back { position: absolute; inset: 0; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; text-transform: uppercase; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .letter-front { background: #0f1115; border: 1.5px solid #334155; color: #f8fafc; transition: border-color 0.15s, background 0.15s; }
     .letter-front.cursor { border-color: #818cf8; box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.55); animation: cursorBlink 1s ease infinite; }
+    .letter-front.wrong-flash { border-color: #ef4444; background: #450a0a; color: #fca5a5; animation: shakeTiny 0.3s ease; }
     @keyframes cursorBlink { 0%, 100% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.6); } 50% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.15); } }
+    @keyframes shakeTiny { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
     .letter-back.hint-back { transform: rotateY(180deg); background: #422006; border: 1.5px solid #facc15; color: #fde047; }
-    .letter-back.matched-back { transform: rotateY(180deg); background: #14532d; border: 1.5px solid #4ade80; color: #86efac; box-shadow: 0 0 12px rgba(74, 222, 128, 0.6); }
+    .letter-back.matched-back { transform: rotateY(180deg); background: #14532d; border: 1.5px solid #4ade80; color: #86efac; box-shadow: 0 0 12px rgba(74, 222, 128, 0.65); }
     .letter-sep { display: flex; align-items: center; justify-content: center; min-width: 10px; font-weight: 800; color: #94a3b8; font-size: 1rem; }
-
-    .hidden-typing-input { position: fixed; opacity: 0; pointer-events: none; width: 1px; height: 1px; left: -9999px; top: -9999px; }
 
     .podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 18px 0 20px; min-height: 170px; }
     .podium-col { flex: 1; max-width: 130px; display: flex; flex-direction: column; align-items: center; animation: cardIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .podium-col.first { animation-delay: 0.25s; }
-    .podium-col.second { animation-delay: 0.12s; }
-    .podium-col.third { animation-delay: 0.02s; }
+    .podium-col.first { animation-delay: 0.25s; } .podium-col.second { animation-delay: 0.12s; } .podium-col.third { animation-delay: 0.02s; }
     .podium-name { font-weight: 800; font-size: 0.92rem; text-align: center; margin-bottom: 4px; word-break: break-word; }
     .podium-score { font-size: 0.8rem; color: #cbd5e1; margin-bottom: 6px; }
     .podium-block { width: 100%; border-radius: 12px 12px 4px 4px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; font-size: 1.5rem; font-weight: 900; color: #0f1115; }
-    .podium-block.p1 { height: 118px; background: linear-gradient(180deg, #fde047, #eab308); box-shadow: 0 0 22px rgba(250, 204, 21, 0.35); }
+    .podium-block.p1 { height: 118px; background: linear-gradient(180deg, #fde047, #eab308); }
     .podium-block.p2 { height: 86px; background: linear-gradient(180deg, #e2e8f0, #94a3b8); }
     .podium-block.p3 { height: 60px; background: linear-gradient(180deg, #fdba74, #c2410c); }
 
     .badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.75); padding: 5px 10px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; z-index: 5; }
-    .hint { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.75); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; color: #fde047; z-index: 5; animation: cardIn 0.3s ease; }
+    .hint { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.75); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; color: #fde047; z-index: 5; }
     .players { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    .player { display: flex; justify-content: space-between; align-items: center; background: #0f1115; padding: 9px 12px; border-radius: 10px; font-size: 0.95rem; transition: transform 0.25s ease, border-color 0.25s ease; }
-    .player.ok { border: 1px solid #22c55e; }
-    .player.skip { border: 1px solid #a855f7; }
-    .msg { text-align: center; font-weight: 600; min-height: 22px; font-size: 0.95rem; }
-    .msg.err { color: #f87171; }
-    .msg.ok { color: #4ade80; }
+    .player { display: flex; justify-content: space-between; align-items: center; background: #0f1115; padding: 9px 12px; border-radius: 10px; font-size: 0.95rem; }
+    .player.ok { border: 1px solid #22c55e; } .player.skip { border: 1px solid #a855f7; }
+    .msg { text-align: center; font-weight: 600; min-height: 22px; font-size: 0.92rem; color: #94a3b8; }
+    .msg.ok { color: #4ade80; } .msg.err { color: #f87171; }
     .hidden { display: none !important; }
 
-    .fx-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; pointer-events: none; }
-    .fx-wrong { background: rgba(127, 29, 29, 0.55); animation: fadeInOut 2s ease forwards; }
-    .fx-wrong .big-icon { font-size: 5.5rem; animation: shake 0.45s ease; }
-    .fx-correct { background: rgba(20, 83, 45, 0.45); animation: fadeInOut 2.2s ease forwards; }
-    .fx-correct .big-icon { font-size: 4.5rem; animation: popBounce 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-    .fx-correct .fx-text { font-size: 1.4rem; font-weight: 900; color: #4ade80; text-shadow: 0 2px 10px rgba(0,0,0,0.8); margin-top: 4px; animation: popBounce 0.6s ease; }
-    @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-14px) rotate(-8deg); } 40% { transform: translateX(14px) rotate(8deg); } 60% { transform: translateX(-10px) rotate(-4deg); } 80% { transform: translateX(10px) rotate(4deg); } }
+    .fx-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; pointer-events: none; background: rgba(20, 83, 45, 0.45); animation: fadeInOut 2.2s ease forwards; }
+    .fx-overlay .big-icon { font-size: 4.5rem; animation: popBounce 0.6s ease; }
+    .fx-overlay .fx-text { font-size: 1.4rem; font-weight: 900; color: #4ade80; text-shadow: 0 2px 10px rgba(0,0,0,0.8); margin-top: 4px; }
     @keyframes popBounce { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
     @keyframes fadeInOut { 0% { opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
-
     .confetti-piece { position: fixed; top: -12px; width: 10px; height: 14px; border-radius: 3px; z-index: 999; pointer-events: none; animation: confettiFall linear forwards; }
     @keyframes confettiFall { to { transform: translateY(105vh) rotate(720deg); opacity: 0; } }
   </style>
@@ -153,7 +114,7 @@
   <div class="app">
     <div id="homeView" class="card">
       <h1>🎬 Indovina il Film</h1>
-      <p class="sub">Scegli categoria, difficoltà, round e modalità immagine</p>
+      <p class="sub">Scrivi direttamente nelle caselle: le lettere giuste diventano subito verdi!</p>
       <input id="playerName" type="text" placeholder="Il tuo nome" maxlength="20" />
 
       <div class="label">Categoria</div>
@@ -193,8 +154,9 @@
     </div>
 
     <div id="gameView" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
-      <div class="card" style="padding:14px;">
+      <div class="card" style="padding:12px 14px;">
         <div class="row">
+          <button id="backHomeBtn" type="button" class="back-btn">← Menu</button>
           <div>Stanza: <strong id="topCode"></strong></div>
           <span class="pill" id="topCategory"></span>
           <div id="topRoundWrap">Round <strong id="topRound"></strong></div>
@@ -206,6 +168,7 @@
         <div id="lobbyCode" class="code-box"></div>
         <div id="lobbyInfo" class="sub" style="margin-bottom:10px;"></div>
         <button id="startBtn">Inizia la partita</button>
+        <button id="lobbyBackBtn" type="button" class="secondary">← Cambia modalità</button>
         <div id="waitingHost" class="sub hidden" style="margin:10px 0 0;">In attesa che l'host avvii la partita…</div>
       </div>
 
@@ -213,28 +176,23 @@
         <div class="frame-wrap" id="frameWrap">
           <img id="movieImg" src="" alt="Fotogramma" />
           <div id="tileGrid" class="tile-grid hidden"></div>
-          <div class="badge" id="timerBadge">40s</div>
+          <div class="badge" id="timerBadge">45s</div>
           <div class="hint hidden" id="hintBadge"></div>
-          <div id="fxWrong" class="fx-overlay fx-wrong hidden"><div class="big-icon">❌</div></div>
-          <div id="fxCorrect" class="fx-overlay fx-correct hidden">
+          <div id="fxCorrect" class="fx-overlay hidden">
             <div class="big-icon">🎉</div>
             <div class="fx-text" id="fxCorrectText">ESATTO!</div>
           </div>
         </div>
 
-        <div id="wordBoxes" class="word-boxes-wrap" title="Scrivi le lettere mancanti"></div>
+        <div id="wordBoxes" class="word-boxes-wrap" title="Scrivi le lettere con la tastiera"></div>
 
         <div id="revealBox" class="hidden" style="margin-top:10px; text-align:center;">
           <div id="revealLabel" style="color:#94a3b8; font-size:0.85rem;">Il film era:</div>
           <div id="revealTitle" style="font-size:1.3rem; font-weight:800; color:#facc15; margin-top:2px;"></div>
         </div>
 
-        <form id="guessForm" style="margin-top:10px;">
-          <input id="guessInput" class="hidden-typing-input" type="text" autocomplete="off" />
-          <button id="guessBtn" type="submit">Invia risposta</button>
-          <button id="skipBtn" type="button" class="skip-btn">Salta film (0/1)</button>
-        </form>
-        <div id="playMsg" class="msg" style="margin-top:8px;"></div>
+        <button id="skipBtn" type="button" class="skip-btn hidden">Salta film (0/1)</button>
+        <div id="playMsg" class="msg" style="margin-top:8px;">Scrivi direttamente con la tastiera (niente Invio!)</div>
         <button id="nextRoundBtn" class="hidden" style="margin-top:10px;">Prossimo round</button>
       </div>
 
@@ -243,6 +201,7 @@
         <p class="sub" style="margin-bottom:4px;">Ecco il podio finale</p>
         <div id="podium" class="podium"></div>
         <button id="restartBtn">Gioca ancora</button>
+        <button id="endBackBtn" type="button" class="secondary">← Cambia modalità</button>
       </div>
 
       <div class="card">
@@ -253,13 +212,12 @@
   </div>
 
   <script>
-    const TILE_COLS = 10;
-    const TILE_ROWS = 6;
-    const TILE_TOTAL = TILE_COLS * TILE_ROWS;
-
+    const TILE_COLS = 10, TILE_ROWS = 6, TILE_TOTAL = 60;
     let state = {
       playerId: null, code: null, room: null, pollTimer: null, lastImg: '',
-      wrongCooldown: false, wrongTimer: null, tileOrder: [], tileEls: [], lastMaskLen: 0,
+      tileOrder: [], tileEls: [], lastMaskLen: 0,
+      wrongFlashIdx: {}, // idx -> char (temporaneo solo per feedback visivo rosso)
+      cursorIdx: -1,     // indice FISSO nella parola (non si sposta se escono indizi altrove!)
       selectedCategory: 'marvel', selectedDifficulty: 'medium', selectedRounds: 10, selectedMode: 'blur'
     };
 
@@ -275,33 +233,97 @@
         };
       });
     }
+    bindOptGroup('catGroup', val => state.selectedCategory = val);
+    bindOptGroup('diffGroup', val => state.selectedDifficulty = val);
+    bindOptGroup('roundsGroup', val => state.selectedRounds = Number(val));
+    bindOptGroup('modeGroup', val => state.selectedMode = val);
 
-    bindOptGroup('catGroup', val => { state.selectedCategory = val; });
-    bindOptGroup('diffGroup', val => { state.selectedDifficulty = val; });
-    bindOptGroup('roundsGroup', val => { state.selectedRounds = Number(val); });
-    bindOptGroup('modeGroup', val => { state.selectedMode = val; });
+    function goBackHome() {
+      if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+      state.playerId = null; state.code = null; state.room = null; state.lastImg = '';
+      state.wrongFlashIdx = {}; state.cursorIdx = -1;
+      $('gameView').classList.add('hidden');
+      $('homeView').classList.remove('hidden');
+    }
+    $('backHomeBtn').onclick = goBackHome;
+    $('lobbyBackBtn').onclick = goBackHome;
+    $('endBackBtn').onclick = goBackHome;
 
-    function focusTypingInput() {
-      const canType = state.room && state.room.state === 'playing' && state.room.me && !state.room.me.guessedThisRound && !state.wrongCooldown;
-      if (canType) $('guessInput').focus({ preventScroll: true });
+    function getFirstBlankIdx(mask, fromIdx = 0) {
+      if (!mask) return -1;
+      for (let i = fromIdx; i < mask.length; i++) {
+        if (mask[i].type === 'blank') return mask[i].idx;
+      }
+      for (let i = 0; i < mask.length; i++) {
+        if (mask[i].type === 'blank') return mask[i].idx;
+      }
+      return -1;
     }
 
-    $('wordBoxes').onclick = focusTypingInput;
-    document.addEventListener('keydown', (e) => {
+    // Scrittura diretta da tastiera su caselle FISSE senza premere Invio
+    document.addEventListener('keydown', async (e) => {
       if (!state.room || state.room.state !== 'playing') return;
-      if (state.room.me && state.room.me.guessedThisRound) return;
-      if (state.wrongCooldown) return;
-      if (document.activeElement !== $('guessInput')) {
-        if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') {
-          focusTypingInput();
-        }
-      }
-    });
+      if (!state.room.me || state.room.me.guessedThisRound) return;
+      if (e.target.tagName === 'INPUT') return;
 
-    $('guessInput').addEventListener('input', () => {
-      if (state.room && state.room.movie) {
-        updateWordBoxes(state.room.movie.titleMask || []);
+      const mask = state.room.movie ? state.room.movie.titleMask : [];
+      if (!mask.length) return;
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        for (let i = state.cursorIdx - 1; i >= 0; i--) {
+          if (mask[i] && mask[i].type === 'blank') { state.cursorIdx = mask[i].idx; updateWordBoxes(mask); break; }
+        }
+        return;
       }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        for (let i = state.cursorIdx + 1; i < mask.length; i++) {
+          if (mask[i] && mask[i].type === 'blank') { state.cursorIdx = mask[i].idx; updateWordBoxes(mask); break; }
+        }
+        return;
+      }
+
+      if (!/^[a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]$/.test(e.key)) return;
+      e.preventDefault();
+
+      // Se il cursore è finito su una casella già piena, sposta alla prossima vuota senza toccare le altre
+      const currentItem = mask.find(m => m.idx === state.cursorIdx);
+      if (!currentItem || currentItem.type !== 'blank') {
+        state.cursorIdx = getFirstBlankIdx(mask, Math.max(0, state.cursorIdx));
+      }
+      const targetIdx = state.cursorIdx;
+      if (targetIdx === -1) return;
+
+      const typedChar = e.key.toUpperCase();
+      // Avanza subito il cursore alla prossima casella vuota
+      state.cursorIdx = getFirstBlankIdx(mask, targetIdx + 1);
+
+      try {
+        const data = await api('/api/check-char', {
+          code: state.code,
+          playerId: state.playerId,
+          index: targetIdx,
+          char: typedChar
+        });
+
+        if (data.correct) {
+          delete state.wrongFlashIdx[targetIdx];
+          if (data.completed) {
+            $('playMsg').className = 'msg ok';
+            $('playMsg').textContent = `Esatto! +${data.points} punti 🎉`;
+            showCorrectFx(data.points);
+          }
+        } else {
+          state.wrongFlashIdx[targetIdx] = typedChar;
+          state.cursorIdx = targetIdx; // Resta sulla casella sbagliata così puoi subito correggerla
+          setTimeout(() => {
+            delete state.wrongFlashIdx[targetIdx];
+            if (state.room && state.room.movie) updateWordBoxes(state.room.movie.titleMask);
+          }, 550);
+        }
+        render(data.room);
+      } catch (_) {}
     });
 
     function buildWordBoxes(mask) {
@@ -311,7 +333,7 @@
       let group = document.createElement('div');
       group.className = 'word-group';
 
-      mask.forEach((item, idx) => {
+      mask.forEach((item) => {
         if (item.type === 'sep' && item.char === ' ') {
           if (group.children.length > 0) wrap.appendChild(group);
           group = document.createElement('div');
@@ -324,8 +346,17 @@
         } else {
           const slot = document.createElement('div');
           slot.className = 'letter-slot';
-          slot.dataset.idx = idx;
+          slot.dataset.idx = item.idx;
           slot.innerHTML = `<div class="letter-inner"><div class="letter-front"></div><div class="letter-back hint-back"></div></div>`;
+          slot.onclick = () => {
+            if (state.room && state.room.movie) {
+              const m = state.room.movie.titleMask.find(x => x.idx === item.idx);
+              if (m && m.type === 'blank') {
+                state.cursorIdx = item.idx;
+                updateWordBoxes(state.room.movie.titleMask);
+              }
+            }
+          };
           group.appendChild(slot);
         }
       });
@@ -337,13 +368,16 @@
       if (state.lastMaskLen !== mask.length || $('wordBoxes').children.length === 0) {
         buildWordBoxes(mask);
       }
-
-      const typedLetters = ($('guessInput').value || '').replace(/[^a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/g, '').toUpperCase();
-      let blankCursor = 0;
+      // Assicura che il cursore punti a una casella vuota valida senza spostare nulla
+      const curItem = mask.find(m => m.idx === state.cursorIdx);
+      if (!curItem || curItem.type !== 'blank') {
+        state.cursorIdx = getFirstBlankIdx(mask, 0);
+      }
 
       $('wordBoxes').querySelectorAll('.letter-slot').forEach(slot => {
         const idx = Number(slot.dataset.idx);
-        const item = mask[idx];
+        const item = mask.find(m => m.idx === idx);
+        if (!item) return;
         const inner = slot.querySelector('.letter-inner');
         const front = slot.querySelector('.letter-front');
         const back = slot.querySelector('.letter-back');
@@ -358,11 +392,10 @@
           inner.classList.add('flipped');
         } else {
           inner.classList.remove('flipped');
-          const userChar = typedLetters[blankCursor] || '';
-          front.textContent = userChar;
-          front.classList.toggle('filled', Boolean(userChar));
-          front.classList.toggle('cursor', blankCursor === typedLetters.length && !state.wrongCooldown);
-          blankCursor++;
+          const wrongChar = state.wrongFlashIdx[idx] || '';
+          front.textContent = wrongChar;
+          front.classList.toggle('wrong-flash', Boolean(wrongChar));
+          front.classList.toggle('cursor', idx === state.cursorIdx);
         }
       });
     }
@@ -429,37 +462,11 @@
       }
     }
 
-    function clearWrongLock() {
-      if (state.wrongTimer) { clearTimeout(state.wrongTimer); state.wrongTimer = null; }
-      state.wrongCooldown = false;
-      $('guessBtn').disabled = false;
-      $('guessInput').disabled = false;
-    }
-
-    function showWrongFx() {
-      clearWrongLock();
-      state.wrongCooldown = true;
-      $('guessBtn').disabled = true;
-      $('guessInput').disabled = true;
-      const el = $('fxWrong');
-      el.classList.remove('hidden');
-      el.style.animation = 'none';
-      el.offsetHeight;
-      el.style.animation = '';
-      state.wrongTimer = setTimeout(() => {
-        el.classList.add('hidden');
-        clearWrongLock();
-        focusTypingInput();
-      }, 2000);
-    }
-
     function showCorrectFx(points) {
       $('fxCorrectText').textContent = `ESATTO! +${points} pt`;
       const el = $('fxCorrect');
       el.classList.remove('hidden');
-      el.style.animation = 'none';
-      el.offsetHeight;
-      el.style.animation = '';
+      el.style.animation = 'none'; el.offsetHeight; el.style.animation = '';
       launchConfetti();
       setTimeout(() => { el.classList.add('hidden'); }, 2200);
     }
@@ -507,40 +514,16 @@
     };
 
     async function startRound() {
+      $('playMsg').className = 'msg';
       $('playMsg').textContent = 'Carico fotogramma casuale...';
       try {
         const data = await api('/api/start', { code: state.code, playerId: state.playerId });
         render(data.room);
-        focusTypingInput();
       } catch (e) { $('playMsg').textContent = e.message; }
     }
 
-    $('guessForm').onsubmit = async (e) => {
-      e.preventDefault();
-      if (state.wrongCooldown) return;
-      const guess = $('guessInput').value.trim();
-      if (!guess) return;
-      $('guessInput').value = '';
-      try {
-        const data = await api('/api/guess', { code: state.code, playerId: state.playerId, guess });
-        if (data.correct) {
-          $('playMsg').className = 'msg ok';
-          $('playMsg').textContent = `Esatto! +${data.points} punti 🎉`;
-          showCorrectFx(data.points);
-        } else {
-          $('playMsg').className = 'msg err';
-          $('playMsg').textContent = data.newlyMatched > 0
-            ? `Bloccate ${data.newlyMatched} lettere giuste! Riempi solo le altre.`
-            : 'Sbagliato! Attendi 2 secondi...';
-          showWrongFx();
-        }
-        render(data.room);
-      } catch (err) { $('playMsg').className = 'msg err'; $('playMsg').textContent = err.message; }
-    };
-
     function enterRoom(playerId, room) {
-      state.playerId = playerId;
-      state.code = room.code;
+      state.playerId = playerId; state.code = room.code;
       $('homeView').classList.add('hidden');
       $('gameView').classList.remove('hidden');
       render(room);
@@ -580,41 +563,36 @@
       }
 
       if ((room.state === 'playing' || room.state === 'reveal') && room.movie) {
-        const img = $('movieImg');
-        const tileGrid = $('tileGrid');
+        const img = $('movieImg'), tileGrid = $('tileGrid');
         if (state.lastImg !== room.movie.imageUrl) {
           state.lastImg = room.movie.imageUrl;
           img.src = room.movie.imageUrl;
-          $('playMsg').textContent = '';
-          $('guessInput').value = '';
-          $('fxWrong').classList.add('hidden');
+          $('playMsg').className = 'msg';
+          $('playMsg').textContent = 'Scrivi direttamente con la tastiera (niente Invio!)';
           $('fxCorrect').classList.add('hidden');
-          clearWrongLock();
+          state.wrongFlashIdx = {};
+          state.cursorIdx = getFirstBlankIdx(room.movie.titleMask, 0);
           buildTileGrid(room.movie.imageUrl);
           buildWordBoxes(room.movie.titleMask || []);
-          focusTypingInput();
         }
         img.style.objectPosition = `${room.movie.cropX}% ${room.movie.cropY}%`;
         updateWordBoxes(room.movie.titleMask || []);
 
-        const revealSec = room.blurDurationSec || 20;
-        const e = room.elapsedSec || 0;
+        const revealSec = room.blurDurationSec || 22, e = room.elapsedSec || 0;
         const isFullyShown = room.state === 'reveal' || (room.me && room.me.guessedThisRound);
 
         if (room.imageMode === 'pixel' && !isFullyShown) {
-          img.style.transform = 'scale(1)';
-          img.style.filter = 'blur(0px)';
+          img.style.transform = 'scale(1)'; img.style.filter = 'blur(0px)';
           tileGrid.classList.remove('hidden');
           updateTileFlip(e / revealSec);
         } else {
           tileGrid.classList.add('hidden');
-          const startBlur = 8;
-          const startScale = room.difficulty === 'easy' ? 2.1 : room.difficulty === 'hard' ? 3.5 : 2.8;
+          const startBlur = 8, startScale = room.difficulty === 'easy' ? 2.1 : room.difficulty === 'hard' ? 3.5 : 2.8;
           let scale = 1, blur = 0;
           if (!isFullyShown && room.imageMode !== 'clear' && e < revealSec) {
-            const progress = e / revealSec;
-            blur = Math.max(0, startBlur * (1 - progress));
-            scale = 1 + (startScale - 1) * (1 - progress);
+            const p = e / revealSec;
+            blur = Math.max(0, startBlur * (1 - p));
+            scale = 1 + (startScale - 1) * (1 - p);
           }
           img.style.transform = `scale(${scale.toFixed(2)})`;
           img.style.filter = `blur(${blur.toFixed(2)}px)`;
@@ -636,8 +614,8 @@
         }
 
         const canGuess = room.state === 'playing' && room.me && !room.me.guessedThisRound;
-        $('guessForm').classList.toggle('hidden', !canGuess);
         $('wordBoxes').classList.toggle('hidden', !canGuess);
+        $('skipBtn').classList.toggle('hidden', !canGuess);
 
         const skipBtn = $('skipBtn');
         const voted = room.me && room.me.votedSkip;
