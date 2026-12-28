@@ -71,9 +71,6 @@ function makeCode() {
   return out;
 }
 
-// Titolo intelligente: per Disney accorcia sempre il sottotitolo;
-// per Marvel e Star Wars tiene il sottotitolo quando è un film specifico (es. Spider-Man: Homecoming, Captain America: Civil War),
-// ma accorcia eccezioni come "X-Men: Giorni di un futuro passato" -> "X-Men".
 function getShortTitle(title, categoryKey = 'disney_pixar') {
   if (!title) return '';
   const clean = title.trim();
@@ -81,12 +78,10 @@ function getShortTitle(title, categoryKey = 'disney_pixar') {
   if (categoryKey === 'marvel') {
     if (/^x-men\b/i.test(clean)) return 'X-Men';
     if (/^solo\b/i.test(clean)) return 'Solo';
-    // Tiene tutto il titolo specifico (es. Spider-Man: Homecoming, Captain America: Civil War, Avengers: Endgame)
     return clean;
   }
 
   if (categoryKey === 'star_wars') {
-    // Toglie eventuali prefissi tipo "Star Wars: Episodio IV -" e tiene la parte riconoscibile
     return clean.replace(/^star wars\s*[:\-–—]\s*/i, '').trim() || clean;
   }
 
@@ -100,10 +95,17 @@ function isAlphaNumChar(ch) {
 }
 
 function normalizeChar(ch) {
-  return (ch || '')
+  return (ch || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function normalizeTitle(str) {
+  return (str || '')
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function buildHintSchedule(shortTitle) {
@@ -191,9 +193,10 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
 
       frames.sort((a, b) => (a.vote_count || 0) - (b.vote_count || 0));
 
-      if (difficulty === 'medium') {
+      // Facile -> immagini MEDIE | Medio e Difficile -> immagini DIFFICILI
+      if (difficulty === 'easy') {
         if (frames.length >= 6) frames = frames.slice(0, Math.ceil(frames.length * 0.7));
-      } else if (difficulty === 'hard') {
+      } else {
         if (frames.length >= 6) frames = frames.slice(0, Math.max(2, frames.length - 3));
       }
 
@@ -201,13 +204,13 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
       imageUrl = `https://image.tmdb.org/t/p/w1280${chosen.file_path}`;
     }
 
-    // Usa queryTitle per Marvel/Star Wars se è più pulito, altrimenti movie.title formattato da getShortTitle
     const shortTitle = getShortTitle(categoryKey === 'disney_pixar' ? movie.title : queryTitle, categoryKey);
 
     return {
       id: movie.id,
       title: movie.title,
       shortTitle,
+      queryTitle,
       originalTitle: movie.original_title,
       year: (movie.release_date || '').slice(0, 4),
       overview: movie.overview || '',
@@ -259,6 +262,8 @@ function sanitizeRoom(room, playerId) {
     skipVotes: allPlayers.filter(p => p.votedSkip).length,
     totalPlayers: allPlayers.length,
     skippedByVote: Boolean(room.skippedByVote),
+    // Elenco titoli della categoria per i suggerimenti in modalità Difficile
+    suggestions: room.difficulty === 'hard' ? (MOVIE_LISTS[room.category] || []) : [],
     players,
     me: me ? {
       id: me.id,
@@ -272,16 +277,17 @@ function sanitizeRoom(room, playerId) {
           imageUrl: room.currentMovie.imageUrl,
           cropX: room.currentMovie.cropX,
           cropY: room.currentMovie.cropY,
-          // Soluzione in base64 solo per verifica istantanea a 0ms lato client (anti-lag)
-          solutionB64: room.state === 'playing'
+          solutionB64: room.state === 'playing' && room.difficulty !== 'hard'
             ? Buffer.from(room.currentMovie.shortTitle || room.currentMovie.title, 'utf8').toString('base64')
             : null,
-          titleMask: buildTitleMask(
-            room.currentMovie.shortTitle || room.currentMovie.title,
-            room.currentMovie.hintOrder || [],
-            room.state === 'reveal' ? ROUND_DURATION_MS : elapsed,
-            myMatchedSet
-          ),
+          titleMask: room.difficulty !== 'hard'
+            ? buildTitleMask(
+                room.currentMovie.shortTitle || room.currentMovie.title,
+                room.currentMovie.hintOrder || [],
+                room.state === 'reveal' ? ROUND_DURATION_MS : elapsed,
+                myMatchedSet
+              )
+            : [],
           year: room.state === 'reveal' || elapsed >= BLUR_DURATION_MS ? room.currentMovie.year : null,
           title: room.state === 'reveal' || room.state === 'ended' ? room.currentMovie.title : null,
           originalTitle: room.state === 'reveal' || room.state === 'ended' ? room.currentMovie.originalTitle : null
@@ -418,6 +424,38 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { skipped: everyoneSkipped, room: sanitizeRoom(room, playerId) });
     }
 
+    // Risposta libera (modalità Difficile con suggerimenti)
+    if (req.method === 'POST' && url.pathname === '/api/guess-free') {
+      const { code, playerId, guess } = await readJson(req);
+      const room = rooms.get((code || '').trim().toUpperCase());
+      if (!room || !room.players[playerId]) return sendJson(res, 404, { error: 'Stanza o giocatore non trovato.' });
+      if (room.state !== 'playing') return sendJson(res, 200, { correct: false, room: sanitizeRoom(room, playerId) });
+
+      const player = room.players[playerId];
+      if (player.guessedThisRound) return sendJson(res, 200, { correct: false, room: sanitizeRoom(room, playerId) });
+
+      const g = normalizeTitle(guess);
+      const candidates = [
+        room.currentMovie.title,
+        room.currentMovie.shortTitle,
+        room.currentMovie.queryTitle,
+        room.currentMovie.originalTitle
+      ].map(normalizeTitle).filter(Boolean);
+
+      const isCorrect = g.length >= 2 && candidates.some(c => c === g);
+      if (isCorrect) {
+        const remaining = Math.max(0, room.roundEndsAt - Date.now());
+        const points = Math.max(100, Math.round(100 + (remaining / ROUND_DURATION_MS) * 400));
+        player.score += points;
+        player.guessedThisRound = true;
+        if (!room.lastWinner) room.lastWinner = player.name;
+        if (Object.values(room.players).every(p => p.guessedThisRound)) finishRound(room, false);
+        return sendJson(res, 200, { correct: true, points, room: sanitizeRoom(room, playerId) });
+      }
+      return sendJson(res, 200, { correct: false, room: sanitizeRoom(room, playerId) });
+    }
+
+    // Controllo istantaneo singola lettera (modalità Facile e Medio)
     if (req.method === 'POST' && url.pathname === '/api/check-char') {
       const { code, playerId, index, char } = await readJson(req);
       const room = rooms.get((code || '').trim().toUpperCase());
