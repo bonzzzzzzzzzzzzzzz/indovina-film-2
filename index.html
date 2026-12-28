@@ -325,7 +325,7 @@
           const slot = document.createElement('div');
           slot.className = 'letter-slot';
           slot.dataset.idx = idx;
-          slot.innerHTML = <div class="letter-inner"><div class="letter-front"></div><div class="letter-back hint-back"></div></div>;
+          slot.innerHTML = `<div class="letter-inner"><div class="letter-front"></div><div class="letter-back hint-back"></div></div>`;
           group.appendChild(slot);
         }
       });
@@ -370,8 +370,8 @@
     function renderPodium(players) {
       const p1 = players[0] || null, p2 = players[1] || null, p3 = players[2] || null;
       const col = (p, rankClass, blockClass, medal) => p
-        ? <div class="podium-col ${rankClass}"><div class="podium-name">${p.name}</div><div class="podium-score">${p.score} pt</div><div class="podium-block ${blockClass}">${medal}</div></div>
-        : <div class="podium-col ${rankClass}"></div>;
+        ? `<div class="podium-col ${rankClass}"><div class="podium-name">${p.name}</div><div class="podium-score">${p.score} pt</div><div class="podium-block ${blockClass}">${medal}</div></div>`
+        : `<div class="podium-col ${rankClass}"></div>`;
       $('podium').innerHTML = col(p3, 'third', 'p3', '3°') + col(p1, 'first', 'p1', '1°') + col(p2, 'second', 'p2', '2°');
     }
 
@@ -395,9 +395,9 @@
           front.className = 'tile-front';
           const back = document.createElement('div');
           back.className = 'tile-back';
-          back.style.backgroundImage = url("${imageUrl}");
-          back.style.backgroundSize = ${TILE_COLS * 100}% ${TILE_ROWS * 100}%;
-          back.style.backgroundPosition = ${(c / (TILE_COLS - 1)) * 100}% ${(r / (TILE_ROWS - 1)) * 100}%;
+          back.style.backgroundImage = `url("${imageUrl}")`;
+          back.style.backgroundSize = `${TILE_COLS * 100}% ${TILE_ROWS * 100}%`;
+          back.style.backgroundPosition = `${(c / (TILE_COLS - 1)) * 100}% ${(r / (TILE_ROWS - 1)) * 100}%`;
           inner.appendChild(front);
           inner.appendChild(back);
           wrap.appendChild(inner);
@@ -454,7 +454,7 @@
     }
 
     function showCorrectFx(points) {
-      $('fxCorrectText').textContent = ESATTO! +${points} pt;
+      $('fxCorrectText').textContent = `ESATTO! +${points} pt`;
       const el = $('fxCorrect');
       el.classList.remove('hidden');
       el.style.animation = 'none';
@@ -525,12 +525,12 @@
         const data = await api('/api/guess', { code: state.code, playerId: state.playerId, guess });
         if (data.correct) {
           $('playMsg').className = 'msg ok';
-          $('playMsg').textContent = Esatto! +${data.points} punti 🎉;
+          $('playMsg').textContent = `Esatto! +${data.points} punti 🎉`;
           showCorrectFx(data.points);
         } else {
           $('playMsg').className = 'msg err';
           $('playMsg').textContent = data.newlyMatched > 0
-            ? Bloccate ${data.newlyMatched} lettere giuste! Riempi solo le altre.
+            ? `Bloccate ${data.newlyMatched} lettere giuste! Riempi solo le altre.`
             : 'Sbagliato! Attendi 2 secondi...';
           showWrongFx();
         }
@@ -547,7 +547,7 @@
       if (state.pollTimer) clearInterval(state.pollTimer);
       state.pollTimer = setInterval(async () => {
         try {
-          const data = await api(/api/state?code=${encodeURIComponent(state.code)}&playerId=${encodeURIComponent(state.playerId)});
+          const data = await api(`/api/state?code=${encodeURIComponent(state.code)}&playerId=${encodeURIComponent(state.playerId)}`);
           render(data.room);
         } catch (_) {}
       }, 1000);
@@ -565,7 +565,7 @@
         $('topRoundWrap').classList.add('hidden');
       } else {
         $('topRoundWrap').classList.remove('hidden');
-        $('topRound').textContent = ${room.round}/${room.maxRounds};
+        $('topRound').textContent = `${room.round}/${room.maxRounds}`;
       }
 
       $('lobbyPanel').classList.toggle('hidden', room.state !== 'lobby');
@@ -574,7 +574,7 @@
 
       if (room.state === 'lobby') {
         $('lobbyCode').textContent = room.code;
-        $('lobbyInfo').textContent = ${room.maxRounds} round · ${diffLabels[room.difficulty] || 'Medio'} · ${modeLabels[room.imageMode] || 'Con sfocatura'};
+        $('lobbyInfo').textContent = `${room.maxRounds} round · ${diffLabels[room.difficulty] || 'Medio'} · ${modeLabels[room.imageMode] || 'Con sfocatura'}`;
         $('startBtn').classList.toggle('hidden', !isHost);
         $('waitingHost').classList.toggle('hidden', isHost);
       }
@@ -594,7 +594,7 @@
           buildWordBoxes(room.movie.titleMask || []);
           focusTypingInput();
         }
-        img.style.objectPosition = ${room.movie.cropX}% ${room.movie.cropY}%;
+        img.style.objectPosition = `${room.movie.cropX}% ${room.movie.cropY}%`;
         updateWordBoxes(room.movie.titleMask || []);
 
         const revealSec = room.blurDurationSec || 20;
@@ -616,13 +616,13 @@
             blur = Math.max(0, startBlur * (1 - progress));
             scale = 1 + (startScale - 1) * (1 - progress);
           }
-          img.style.transform = scale(${scale.toFixed(2)});
-          img.style.filter = blur(${blur.toFixed(2)}px);
+          img.style.transform = `scale(${scale.toFixed(2)})`;
+          img.style.filter = `blur(${blur.toFixed(2)}px)`;
         }
 
-        $('timerBadge').textContent = room.state === 'playing' ? ${room.remainingSec}s : (room.skippedByVote ? 'Saltato' : 'Fine round');
+        $('timerBadge').textContent = room.state === 'playing' ? `${room.remainingSec}s` : (room.skippedByVote ? 'Saltato' : 'Fine round');
         if (room.movie.year && room.state === 'playing') {
-          $('hintBadge').textContent = Indizio anno: ${room.movie.year};
+          $('hintBadge').textContent = `Indizio anno: ${room.movie.year}`;
           $('hintBadge').classList.remove('hidden');
         } else {
           $('hintBadge').classList.add('hidden');
@@ -632,7 +632,7 @@
         $('revealBox').classList.toggle('hidden', !revealed);
         if (revealed) {
           $('revealLabel').textContent = room.skippedByVote ? 'Film saltato! Era:' : 'Il film era:';
-          $('revealTitle').textContent = ${room.movie.title} (${room.movie.year || '?'});
+          $('revealTitle').textContent = `${room.movie.title} (${room.movie.year || '?'})`;
         }
 
         const canGuess = room.state === 'playing' && room.me && !room.me.guessedThisRound;
@@ -642,7 +642,7 @@
         const skipBtn = $('skipBtn');
         const voted = room.me && room.me.votedSkip;
         skipBtn.classList.toggle('voted', Boolean(voted));
-        skipBtn.textContent = voted ? Annulla voto skip (${room.skipVotes}/${room.totalPlayers}) : Salta film (${room.skipVotes}/${room.totalPlayers});
+        skipBtn.textContent = voted ? `Annulla voto skip (${room.skipVotes}/${room.totalPlayers})` : `Salta film (${room.skipVotes}/${room.totalPlayers})`;
         $('nextRoundBtn').classList.toggle('hidden', !(revealed && isHost));
       }
 
