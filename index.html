@@ -58,8 +58,8 @@
 
       <div class="label">Modalità immagine</div>
       <div class="opt-group" id="modeGroup">
-        <button type="button" class="opt-btn active" data-val="blur">Sfocata (nitida a 20s)</button>
-        <button type="button" class="opt-btn" data-val="clear">Già nitida</button>
+        <button type="button" class="opt-btn active" data-val="blur">Con sfocatura</button>
+        <button type="button" class="opt-btn" data-val="clear">Nitida</button>
       </div>
 
       <button id="createBtn" style="margin-top:12px;">Crea nuova stanza</button>
@@ -243,7 +243,7 @@
 
       if (room.state === 'lobby') {
         $('lobbyCode').textContent = room.code;
-        const modeTxt = room.imageMode === 'clear' ? 'Già nitida' : 'Sfocata (nitida a 20s)';
+        const modeTxt = room.imageMode === 'clear' ? 'Nitida' : 'Con sfocatura';
         $('lobbyInfo').textContent = `${room.maxRounds} round · Modalità: ${modeTxt}`;
         $('startBtn').classList.toggle('hidden', !isHost);
         $('waitingHost').classList.toggle('hidden', isHost);
