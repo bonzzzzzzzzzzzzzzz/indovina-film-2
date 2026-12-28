@@ -6,7 +6,7 @@
   <title>Indovina il Film</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #0f1115; color: #f1f5f9; min-height: 100vh; display: flex; justify-content: center; padding: 16px; }
+    body { margin: 0; background: #0f1115; color: #f1f5f9; min-height: 100vh; display: flex; justify-content: center; padding: 16px; overflow-x: hidden; }
     .app { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 14px; }
     .card { background: #181c24; border: 1px solid #262c38; border-radius: 16px; padding: 18px; }
     h1 { margin: 0 0 6px; font-size: 1.6rem; text-align: center; }
@@ -17,15 +17,16 @@
     button.secondary { background: #262c38; margin-top: 8px; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .opt-group { display: flex; gap: 8px; margin-bottom: 6px; }
-    .opt-btn { flex: 1; padding: 10px 8px; border-radius: 10px; background: #0f1115; border: 1px solid #334155; color: #cbd5e1; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+    .opt-btn { flex: 1; padding: 10px 6px; border-radius: 10px; background: #0f1115; border: 1px solid #334155; color: #cbd5e1; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
     .opt-btn.active { background: #6366f1; border-color: #6366f1; color: #fff; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .pill { display: inline-block; background: #262c38; color: #c7d2fe; font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
     .code-box { font-size: 1.8rem; font-weight: 800; letter-spacing: 6px; text-align: center; background: #0f1115; padding: 12px; border-radius: 12px; border: 1px dashed #6366f1; margin: 10px 0; }
     .frame-wrap { width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 12px; background: #000; position: relative; border: 1px solid #334155; }
     .frame-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s linear, filter 1s linear; pointer-events: none; user-select: none; }
-    .badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.75); padding: 5px 10px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
-    .hint { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.75); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; color: #fde047; }
+    .pixel-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+    .badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.75); padding: 5px 10px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; z-index: 3; }
+    .hint { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.75); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; color: #fde047; z-index: 3; }
     .players { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
     .player { display: flex; justify-content: space-between; background: #0f1115; padding: 9px 12px; border-radius: 10px; font-size: 0.95rem; }
     .player.ok { border: 1px solid #22c55e; }
@@ -33,20 +34,97 @@
     .msg.err { color: #f87171; }
     .msg.ok { color: #4ade80; }
     .hidden { display: none !important; }
+
+    .fx-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .fx-wrong {
+      background: rgba(127, 29, 29, 0.55);
+      animation: fadeInOut 2s ease forwards;
+    }
+    .fx-wrong .big-icon {
+      font-size: 5.5rem;
+      animation: shake 0.45s ease;
+    }
+    .fx-correct {
+      background: rgba(20, 83, 45, 0.45);
+      animation: fadeInOut 2.2s ease forwards;
+    }
+    .fx-correct .big-icon {
+      font-size: 4.5rem;
+      animation: popBounce 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .fx-correct .fx-text {
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: #4ade80;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+      margin-top: 4px;
+      animation: popBounce 0.6s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-14px) rotate(-8deg); }
+      40% { transform: translateX(14px) rotate(8deg); }
+      60% { transform: translateX(-10px) rotate(-4deg); }
+      80% { transform: translateX(10px) rotate(4deg); }
+    }
+    @keyframes popBounce {
+      0% { transform: scale(0.2); opacity: 0; }
+      60% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes fadeInOut {
+      0% { opacity: 0; }
+      12% { opacity: 1; }
+      82% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      width: 10px;
+      height: 14px;
+      border-radius: 3px;
+      z-index: 999;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      to {
+        transform: translateY(105vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="app">
     <div id="homeView" class="card">
       <h1>🎬 Indovina il Film</h1>
-      <p class="sub">Scegli categoria, round e modalità immagine</p>
+      <p class="sub">Scegli categoria, difficoltà, round e modalità immagine</p>
       <input id="playerName" type="text" placeholder="Il tuo nome" maxlength="20" />
 
       <div class="label">Categoria</div>
       <div class="opt-group" id="catGroup">
         <button type="button" class="opt-btn active" data-val="marvel">Marvel</button>
-        <button type="button" class="opt-btn" data-val="disney_pixar">Disney Pixar</button>
+        <button type="button" class="opt-btn" data-val="disney_pixar">Disney & Pixar</button>
         <button type="button" class="opt-btn" data-val="star_wars">Star Wars</button>
+      </div>
+
+      <div class="label">Difficoltà</div>
+      <div class="opt-group" id="diffGroup">
+        <button type="button" class="opt-btn" data-val="easy">Facile</button>
+        <button type="button" class="opt-btn active" data-val="medium">Medio</button>
+        <button type="button" class="opt-btn" data-val="hard">Difficile</button>
       </div>
 
       <div class="label">Numero di round</div>
@@ -59,6 +137,7 @@
       <div class="label">Modalità immagine</div>
       <div class="opt-group" id="modeGroup">
         <button type="button" class="opt-btn active" data-val="blur">Con sfocatura</button>
+        <button type="button" class="opt-btn" data-val="pixel">Pixel</button>
         <button type="button" class="opt-btn" data-val="clear">Nitida</button>
       </div>
 
@@ -88,10 +167,18 @@
       </div>
 
       <div id="playPanel" class="card hidden">
-        <div class="frame-wrap">
+        <div class="frame-wrap" id="frameWrap">
           <img id="movieImg" src="" alt="Fotogramma" />
+          <canvas id="pixelCanvas" class="pixel-canvas hidden"></canvas>
           <div class="badge" id="timerBadge">40s</div>
           <div class="hint hidden" id="hintBadge"></div>
+          <div id="fxWrong" class="fx-overlay fx-wrong hidden">
+            <div class="big-icon">❌</div>
+          </div>
+          <div id="fxCorrect" class="fx-overlay fx-correct hidden">
+            <div class="big-icon">🎉</div>
+            <div class="fx-text" id="fxCorrectText">ESATTO!</div>
+          </div>
         </div>
         <div id="revealBox" class="hidden" style="margin-top:12px; text-align:center;">
           <div style="color:#94a3b8; font-size:0.85rem;">Il film era:</div>
@@ -119,13 +206,20 @@
   </div>
 
   <script>
+    const PIXEL_COLS = 32;
+    const PIXEL_ROWS = 18;
+    const PIXEL_TOTAL = PIXEL_COLS * PIXEL_ROWS;
+
     let state = {
       playerId: null,
       code: null,
       room: null,
       pollTimer: null,
       lastImg: '',
+      wrongCooldown: false,
+      pixelOrder: [],
       selectedCategory: 'marvel',
+      selectedDifficulty: 'medium',
       selectedRounds: 10,
       selectedMode: 'blur'
     };
@@ -144,8 +238,83 @@
     }
 
     bindOptGroup('catGroup', val => { state.selectedCategory = val; });
+    bindOptGroup('diffGroup', val => { state.selectedDifficulty = val; });
     bindOptGroup('roundsGroup', val => { state.selectedRounds = Number(val); });
     bindOptGroup('modeGroup', val => { state.selectedMode = val; });
+
+    function generatePixelOrder() {
+      const arr = Array.from({ length: PIXEL_TOTAL }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      state.pixelOrder = arr;
+    }
+
+    function drawPixelMask(progress) {
+      const canvas = $('pixelCanvas');
+      if (canvas.width !== PIXEL_COLS || canvas.height !== PIXEL_ROWS) {
+        canvas.width = PIXEL_COLS;
+        canvas.height = PIXEL_ROWS;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, PIXEL_COLS, PIXEL_ROWS);
+
+      const revealedCount = Math.floor(Math.max(0, Math.min(1, progress)) * PIXEL_TOTAL);
+      for (let k = 0; k < revealedCount; k++) {
+        const idx = state.pixelOrder[k];
+        const x = idx % PIXEL_COLS;
+        const y = Math.floor(idx / PIXEL_COLS);
+        ctx.clearRect(x, y, 1, 1);
+      }
+    }
+
+    function launchConfetti() {
+      const colors = ['#6366f1', '#22c55e', '#facc15', '#ec4899', '#38bdf8', '#f97316'];
+      for (let i = 0; i < 42; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (1.4 + Math.random() * 1.4) + 's';
+        piece.style.animationDelay = (Math.random() * 0.25) + 's';
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3000);
+      }
+    }
+
+    function showWrongFx() {
+      state.wrongCooldown = true;
+      $('guessBtn').disabled = true;
+      $('guessInput').disabled = true;
+      const el = $('fxWrong');
+      el.classList.remove('hidden');
+      el.style.animation = 'none';
+      el.offsetHeight;
+      el.style.animation = '';
+
+      setTimeout(() => {
+        el.classList.add('hidden');
+        state.wrongCooldown = false;
+        $('guessBtn').disabled = false;
+        $('guessInput').disabled = false;
+        if (state.room && state.room.state === 'playing' && state.room.me && !state.room.me.guessedThisRound) {
+          $('guessInput').focus();
+        }
+      }, 2000);
+    }
+
+    function showCorrectFx(points) {
+      $('fxCorrectText').textContent = `ESATTO! +${points} pt`;
+      const el = $('fxCorrect');
+      el.classList.remove('hidden');
+      el.style.animation = 'none';
+      el.offsetHeight;
+      el.style.animation = '';
+      launchConfetti();
+      setTimeout(() => { el.classList.add('hidden'); }, 2200);
+    }
 
     async function api(path, body = null) {
       const opts = body
@@ -164,6 +333,7 @@
         const data = await api('/api/create', {
           name,
           category: state.selectedCategory,
+          difficulty: state.selectedDifficulty,
           maxRounds: state.selectedRounds,
           imageMode: state.selectedMode
         });
@@ -196,6 +366,7 @@
 
     $('guessForm').onsubmit = async (e) => {
       e.preventDefault();
+      if (state.wrongCooldown) return;
       const guess = $('guessInput').value.trim();
       if (!guess) return;
       $('guessInput').value = '';
@@ -204,9 +375,11 @@
         if (data.correct) {
           $('playMsg').className = 'msg ok';
           $('playMsg').textContent = `Esatto! +${data.points} punti 🎉`;
+          showCorrectFx(data.points);
         } else {
           $('playMsg').className = 'msg err';
-          $('playMsg').textContent = 'Sbagliato! Riprova.';
+          $('playMsg').textContent = 'Sbagliato! Attendi 2 secondi...';
+          showWrongFx();
         }
         render(data.room);
       } catch (err) {
@@ -233,6 +406,8 @@
     function render(room) {
       state.room = room;
       const isHost = room.hostId === state.playerId;
+      const diffLabels = { easy: 'Facile', medium: 'Medio', hard: 'Difficile' };
+      const modeLabels = { blur: 'Con sfocatura', pixel: 'Pixel', clear: 'Nitida' };
       $('topCode').textContent = room.code;
       $('topCategory').textContent = room.categoryLabel || 'Film';
       $('topRound').textContent = `${room.round}/${room.maxRounds}`;
@@ -243,39 +418,56 @@
 
       if (room.state === 'lobby') {
         $('lobbyCode').textContent = room.code;
-        const modeTxt = room.imageMode === 'clear' ? 'Nitida' : 'Con sfocatura';
-        $('lobbyInfo').textContent = `${room.maxRounds} round · Modalità: ${modeTxt}`;
+        const modeTxt = modeLabels[room.imageMode] || 'Con sfocatura';
+        const diffTxt = diffLabels[room.difficulty] || 'Medio';
+        $('lobbyInfo').textContent = `${room.maxRounds} round · ${diffTxt} · ${modeTxt}`;
         $('startBtn').classList.toggle('hidden', !isHost);
         $('waitingHost').classList.toggle('hidden', isHost);
       }
 
       if ((room.state === 'playing' || room.state === 'reveal') && room.movie) {
         const img = $('movieImg');
+        const pixelCanvas = $('pixelCanvas');
         if (state.lastImg !== room.movie.imageUrl) {
           state.lastImg = room.movie.imageUrl;
           img.src = room.movie.imageUrl;
           $('playMsg').textContent = '';
+          $('fxWrong').classList.add('hidden');
+          $('fxCorrect').classList.add('hidden');
+          generatePixelOrder();
         }
         img.style.objectPosition = `${room.movie.cropX}% ${room.movie.cropY}%`;
 
-        const blurSec = room.blurDurationSec || 20;
+        const revealSec = room.blurDurationSec || 20;
         const e = room.elapsedSec || 0;
-        let scale = 1, blur = 0;
+        const isFullyShown = room.state === 'reveal' || (room.me && room.me.guessedThisRound);
 
-        if (room.state === 'reveal' || (room.me && room.me.guessedThisRound) || room.imageMode === 'clear') {
-          scale = 1;
-          blur = 0;
-        } else if (e < blurSec) {
-          const progress = e / blurSec;
-          blur = Math.max(0, 14 * (1 - progress));
-          scale = 1 + (2.6 - 1) * (1 - progress);
+        if (room.imageMode === 'pixel' && !isFullyShown) {
+          img.style.transform = 'scale(1)';
+          img.style.filter = 'blur(0px)';
+          pixelCanvas.classList.remove('hidden');
+          drawPixelMask(e / revealSec);
         } else {
-          scale = 1;
-          blur = 0;
-        }
+          pixelCanvas.classList.add('hidden');
+          const startBlur = 8;
+          const startScale = room.difficulty === 'easy' ? 2.1 : room.difficulty === 'hard' ? 3.5 : 2.8;
+          let scale = 1, blur = 0;
 
-        img.style.transform = `scale(${scale.toFixed(2)})`;
-        img.style.filter = `blur(${blur.toFixed(2)}px)`;
+          if (isFullyShown || room.imageMode === 'clear') {
+            scale = 1;
+            blur = 0;
+          } else if (e < revealSec) {
+            const progress = e / revealSec;
+            blur = Math.max(0, startBlur * (1 - progress));
+            scale = 1 + (startScale - 1) * (1 - progress);
+          } else {
+            scale = 1;
+            blur = 0;
+          }
+
+          img.style.transform = `scale(${scale.toFixed(2)})`;
+          img.style.filter = `blur(${blur.toFixed(2)}px)`;
+        }
 
         $('timerBadge').textContent = room.state === 'playing' ? `${room.remainingSec}s` : 'Fine round';
 
