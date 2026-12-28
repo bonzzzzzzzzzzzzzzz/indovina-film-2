@@ -75,7 +75,7 @@ function checkGuess(guess, titles) {
 async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medium', usedIds = []) {
   const cat = CATEGORIES[categoryKey] || CATEGORIES.disney_pixar;
 
-  for (let attempt = 0; attempt < 12; attempt++) {
+  for (let attempt = 0; attempt < 15; attempt++) {
     const page = Math.floor(Math.random() * cat.maxPage) + 1;
     const discoverUrl = `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=it-IT&include_adult=false&${cat.params}&page=${page}`;
     const res = await fetch(discoverUrl);
@@ -93,17 +93,23 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
     if (!imgRes.ok) continue;
     const imgData = await imgRes.json();
 
+    // Solo backdrops SENZA testo (iso_639_1 === null) e in alta risoluzione
     let frames = (imgData.backdrops || []).filter(b => b.file_path && b.iso_639_1 === null && b.width >= 800);
     if (frames.length === 0) continue;
 
+    // Ordina per vote_count CRESCENTE così le immagini meno usate/meno promozionali stanno davanti!
+    frames.sort((a, b) => (a.vote_count || 0) - (b.vote_count || 0));
+
+    // Prende dalla fetta meno iconica in base alla difficoltà
     if (difficulty === 'easy') {
-      if (frames.length >= 3) frames = frames.slice(1, Math.min(frames.length, 6));
+      if (frames.length >= 6) frames = frames.slice(0, Math.min(frames.length, 10));
     } else if (difficulty === 'medium') {
-      if (frames.length >= 4) frames = frames.slice(2);
-      else if (frames.length >= 2) frames = frames.slice(1);
+      if (frames.length >= 8) frames = frames.slice(0, Math.ceil(frames.length * 0.6));
+      else if (frames.length >= 4) frames = frames.slice(0, frames.length - 2);
     } else {
-      if (frames.length >= 6) frames = frames.slice(Math.floor(frames.length / 2));
-      else if (frames.length >= 3) frames = frames.slice(2);
+      // hard: esclude sempre le prime più votate/iconiche (che sono i wallpaper ufficiali)
+      if (frames.length >= 8) frames = frames.slice(0, Math.max(3, Math.ceil(frames.length * 0.35)));
+      else if (frames.length >= 3) frames = frames.slice(0, frames.length - 1);
     }
 
     const chosen = frames[Math.floor(Math.random() * frames.length)];
@@ -115,8 +121,8 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
       year: (movie.release_date || '').slice(0, 4),
       overview: movie.overview || '',
       imageUrl: `https://image.tmdb.org/t/p/w1280${chosen.file_path}`,
-      cropX: Math.floor(Math.random() * 64) + 18,
-      cropY: Math.floor(Math.random() * 64) + 18,
+      cropX: Math.floor(Math.random() * 68) + 16,
+      cropY: Math.floor(Math.random() * 68) + 16,
       titlesToMatch: [movie.title, movie.original_title].filter(Boolean)
     };
   }
