@@ -70,12 +70,12 @@
     .word-boxes-wrap { position: relative; margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; padding: 10px 6px; cursor: text; border-radius: 12px; background: rgba(15, 17, 21, 0.6); border: 1px solid #262c38; }
     .word-group { display: flex; gap: 4px; margin: 0 5px; }
     .letter-slot { width: 29px; height: 37px; perspective: 500px; }
-    .letter-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    .letter-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
     .letter-inner.flipped { transform: rotateY(180deg); }
     .letter-front, .letter-back { position: absolute; inset: 0; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; text-transform: uppercase; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-    .letter-front { background: #0f1115; border: 1.5px solid #334155; color: #f8fafc; transition: border-color 0.15s, background 0.15s; }
+    .letter-front { background: #0f1115; border: 1.5px solid #334155; color: #f8fafc; transition: border-color 0.12s, background 0.12s; }
     .letter-front.cursor { border-color: #818cf8; box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.55); animation: cursorBlink 1s ease infinite; }
-    .letter-front.wrong-flash { border-color: #ef4444; background: #450a0a; color: #fca5a5; animation: shakeTiny 0.3s ease; }
+    .letter-front.wrong-flash { border-color: #ef4444; background: #450a0a; color: #fca5a5; animation: shakeTiny 0.25s ease; }
     @keyframes cursorBlink { 0%, 100% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.6); } 50% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.15); } }
     @keyframes shakeTiny { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
     .letter-back.hint-back { transform: rotateY(180deg); background: #422006; border: 1.5px solid #facc15; color: #fde047; }
@@ -216,12 +216,28 @@
     let state = {
       playerId: null, code: null, room: null, pollTimer: null, lastImg: '',
       tileOrder: [], tileEls: [], lastMaskLen: 0,
-      wrongFlashIdx: {}, // idx -> char (temporaneo solo per feedback visivo rosso)
-      cursorIdx: -1,     // indice FISSO nella parola (non si sposta se escono indizi altrove!)
+      wrongFlashIdx: {},
+      localMatched: {},   // Lettere indovinate istantaneamente lato client (0ms delay!)
+      solutionChars: [],  // Caratteri del titolo per controllo istantaneo 0ms
+      cursorIdx: -1,
       selectedCategory: 'marvel', selectedDifficulty: 'medium', selectedRounds: 10, selectedMode: 'blur'
     };
 
     const $ = id => document.getElementById(id);
+
+    function normalizeChar(ch) {
+      return (ch || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function decodeSolution(b64) {
+      if (!b64) return [];
+      try {
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        return Array.from(new TextDecoder().decode(bytes));
+      } catch (_) {
+        return [];
+      }
+    }
 
     function bindOptGroup(groupId, onSelect) {
       const group = $(groupId);
@@ -241,7 +257,7 @@
     function goBackHome() {
       if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
       state.playerId = null; state.code = null; state.room = null; state.lastImg = '';
-      state.wrongFlashIdx = {}; state.cursorIdx = -1;
+      state.wrongFlashIdx = {}; state.localMatched = {}; state.solutionChars = []; state.cursorIdx = -1;
       $('gameView').classList.add('hidden');
       $('homeView').classList.remove('hidden');
     }
@@ -249,19 +265,23 @@
     $('lobbyBackBtn').onclick = goBackHome;
     $('endBackBtn').onclick = goBackHome;
 
+    function isSlotFilled(maskItem) {
+      return maskItem.type !== 'blank' || Boolean(state.localMatched[maskItem.idx]);
+    }
+
     function getFirstBlankIdx(mask, fromIdx = 0) {
       if (!mask) return -1;
       for (let i = fromIdx; i < mask.length; i++) {
-        if (mask[i].type === 'blank') return mask[i].idx;
+        if (!isSlotFilled(mask[i])) return mask[i].idx;
       }
       for (let i = 0; i < mask.length; i++) {
-        if (mask[i].type === 'blank') return mask[i].idx;
+        if (!isSlotFilled(mask[i])) return mask[i].idx;
       }
       return -1;
     }
 
-    // Scrittura diretta da tastiera su caselle FISSE senza premere Invio
-    document.addEventListener('keydown', async (e) => {
+    // Scrittura diretta da tastiera con feedback ISTANTANEO a 0ms!
+    document.addEventListener('keydown', (e) => {
       if (!state.room || state.room.state !== 'playing') return;
       if (!state.room.me || state.room.me.guessedThisRound) return;
       if (e.target.tagName === 'INPUT') return;
@@ -272,14 +292,14 @@
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         for (let i = state.cursorIdx - 1; i >= 0; i--) {
-          if (mask[i] && mask[i].type === 'blank') { state.cursorIdx = mask[i].idx; updateWordBoxes(mask); break; }
+          if (mask[i] && !isSlotFilled(mask[i])) { state.cursorIdx = mask[i].idx; updateWordBoxes(mask); break; }
         }
         return;
       }
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         for (let i = state.cursorIdx + 1; i < mask.length; i++) {
-          if (mask[i] && mask[i].type === 'blank') { state.cursorIdx = mask[i].idx; updateWordBoxes(mask); break; }
+          if (mask[i] && !isSlotFilled(mask[i])) { state.cursorIdx = mask[i].idx; updateWordBoxes(mask); break; }
         }
         return;
       }
@@ -287,43 +307,45 @@
       if (!/^[a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]$/.test(e.key)) return;
       e.preventDefault();
 
-      // Se il cursore è finito su una casella già piena, sposta alla prossima vuota senza toccare le altre
       const currentItem = mask.find(m => m.idx === state.cursorIdx);
-      if (!currentItem || currentItem.type !== 'blank') {
+      if (!currentItem || isSlotFilled(currentItem)) {
         state.cursorIdx = getFirstBlankIdx(mask, Math.max(0, state.cursorIdx));
       }
       const targetIdx = state.cursorIdx;
       if (targetIdx === -1) return;
 
       const typedChar = e.key.toUpperCase();
-      // Avanza subito il cursore alla prossima casella vuota
-      state.cursorIdx = getFirstBlankIdx(mask, targetIdx + 1);
+      const targetChar = state.solutionChars[targetIdx];
 
-      try {
-        const data = await api('/api/check-char', {
-          code: state.code,
-          playerId: state.playerId,
-          index: targetIdx,
-          char: typedChar
-        });
-
-        if (data.correct) {
+      // 1. Controllo ISTANTANEO lato client (0 millisecondi di delay!)
+      if (targetChar && normalizeChar(typedChar) === normalizeChar(targetChar)) {
+        delete state.wrongFlashIdx[targetIdx];
+        state.localMatched[targetIdx] = targetChar.toUpperCase();
+        state.cursorIdx = getFirstBlankIdx(mask, targetIdx + 1);
+        updateWordBoxes(mask);
+      } else {
+        state.wrongFlashIdx[targetIdx] = typedChar;
+        updateWordBoxes(mask);
+        setTimeout(() => {
           delete state.wrongFlashIdx[targetIdx];
-          if (data.completed) {
-            $('playMsg').className = 'msg ok';
-            $('playMsg').textContent = `Esatto! +${data.points} punti 🎉`;
-            showCorrectFx(data.points);
-          }
-        } else {
-          state.wrongFlashIdx[targetIdx] = typedChar;
-          state.cursorIdx = targetIdx; // Resta sulla casella sbagliata così puoi subito correggerla
-          setTimeout(() => {
-            delete state.wrongFlashIdx[targetIdx];
-            if (state.room && state.room.movie) updateWordBoxes(state.room.movie.titleMask);
-          }, 550);
+          if (state.room && state.room.movie) updateWordBoxes(state.room.movie.titleMask);
+        }, 450);
+      }
+
+      // 2. Conferma al server in background (non rallenta la digitazione!)
+      api('/api/check-char', {
+        code: state.code,
+        playerId: state.playerId,
+        index: targetIdx,
+        char: typedChar
+      }).then(data => {
+        if (data.completed) {
+          $('playMsg').className = 'msg ok';
+          $('playMsg').textContent = `Esatto! +${data.points} punti 🎉`;
+          showCorrectFx(data.points);
+          render(data.room);
         }
-        render(data.room);
-      } catch (_) {}
+      }).catch(() => {});
     });
 
     function buildWordBoxes(mask) {
@@ -351,7 +373,7 @@
           slot.onclick = () => {
             if (state.room && state.room.movie) {
               const m = state.room.movie.titleMask.find(x => x.idx === item.idx);
-              if (m && m.type === 'blank') {
+              if (m && !isSlotFilled(m)) {
                 state.cursorIdx = item.idx;
                 updateWordBoxes(state.room.movie.titleMask);
               }
@@ -368,9 +390,8 @@
       if (state.lastMaskLen !== mask.length || $('wordBoxes').children.length === 0) {
         buildWordBoxes(mask);
       }
-      // Assicura che il cursore punti a una casella vuota valida senza spostare nulla
       const curItem = mask.find(m => m.idx === state.cursorIdx);
-      if (!curItem || curItem.type !== 'blank') {
+      if (!curItem || isSlotFilled(curItem)) {
         state.cursorIdx = getFirstBlankIdx(mask, 0);
       }
 
@@ -382,8 +403,8 @@
         const front = slot.querySelector('.letter-front');
         const back = slot.querySelector('.letter-back');
 
-        if (item.type === 'matched') {
-          back.textContent = item.char;
+        if (item.type === 'matched' || state.localMatched[idx]) {
+          back.textContent = state.localMatched[idx] || item.char;
           back.className = 'letter-back matched-back';
           inner.classList.add('flipped');
         } else if (item.type === 'hint') {
@@ -571,10 +592,15 @@
           $('playMsg').textContent = 'Scrivi direttamente con la tastiera (niente Invio!)';
           $('fxCorrect').classList.add('hidden');
           state.wrongFlashIdx = {};
+          state.localMatched = {};
+          state.solutionChars = decodeSolution(room.movie.solutionB64);
           state.cursorIdx = getFirstBlankIdx(room.movie.titleMask, 0);
           buildTileGrid(room.movie.imageUrl);
           buildWordBoxes(room.movie.titleMask || []);
+        } else if (room.movie.solutionB64 && !state.solutionChars.length) {
+          state.solutionChars = decodeSolution(room.movie.solutionB64);
         }
+
         img.style.objectPosition = `${room.movie.cropX}% ${room.movie.cropY}%`;
         updateWordBoxes(room.movie.titleMask || []);
 
