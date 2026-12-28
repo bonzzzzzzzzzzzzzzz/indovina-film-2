@@ -3,18 +3,23 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-// 👉 INCOLLA QUI LA TUA CHIAVE API DI TMDB (tra le virgolette)
 const TMDB_API_KEY = process.env.TMDB_API_KEY || "e2ef9179e8d8bdb1dfe5bac7ffa12067";
 const PORT = process.env.PORT || 3000;
 
-const rooms = new Map(); // code -> room object
-const ROUND_DURATION_MS = 40000; // 40 secondi a round
-const BLUR_DURATION_MS = 20000;  // Sfocatura / pixel completati dopo 20 secondi (a metà round)
+const rooms = new Map();
+const ROUND_DURATION_MS = 40000;
+const BLUR_DURATION_MS = 20000;
 const ALLOWED_ROUNDS = [5, 10, 20];
 const ALLOWED_DIFFICULTIES = ['easy', 'medium', 'hard'];
 const ALLOWED_MODES = ['blur', 'clear', 'pixel'];
 
-// Configurazione filtri TMDB per le 3 categorie (solo film più famosi)
+// Se vuoi aggiungere VERE scene casuali prese da siti di screencaps,
+// aggiungi qui l'ID TMDB del film con l'array di URL diretti delle immagini.
+// Esempio: 863: ["https://...", "https://..."] (863 è Toy Story 2)
+const CUSTOM_FRAMES = {
+  // 863: []
+};
+
 const CATEGORIES = {
   marvel: {
     label: 'Marvel',
@@ -23,7 +28,6 @@ const CATEGORIES = {
   },
   disney_pixar: {
     label: 'Disney & Pixar',
-    // SOLO film di animazione (with_genres=16) di Disney e Pixar più famosi
     params: 'with_companies=2|3|6125&with_genres=16&sort_by=vote_count.desc&vote_count.gte=2500',
     maxPage: 4
   },
@@ -41,12 +45,22 @@ function makeCode() {
   return out;
 }
 
-// Estrae solo il titolo principale senza sottotitoli (es. "Toy Story 3 - La grande fuga" -> "Toy Story 3")
 function getShortTitle(title) {
   if (!title) return '';
   let short = title.split(/\s*[:\-–—]\s*/)[0].trim();
   if (short.length < 3) short = title;
   return short;
+}
+
+function isAlphaNumChar(ch) {
+  return /[a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/.test(ch);
+}
+
+function normalizeChar(ch) {
+  return (ch || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 }
 
 function normalizeTitle(str) {
@@ -58,13 +72,6 @@ function normalizeTitle(str) {
     .replace(/\b(il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|di|da|in|e|ed|the|a|an|of|and)\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-function normalizeChar(ch) {
-  return (ch || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
 }
 
 function checkGuess(guess, titles) {
@@ -91,9 +98,7 @@ function buildHintSchedule(shortTitle) {
   const chars = Array.from(shortTitle || '');
   const letterIndices = [];
   for (let i = 0; i < chars.length; i++) {
-    if (/[a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/.test(chars[i])) {
-      letterIndices.push(i);
-    }
+    if (isAlphaNumChar(chars[i])) letterIndices.push(i);
   }
   for (let i = letterIndices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -103,9 +108,7 @@ function buildHintSchedule(shortTitle) {
   return letterIndices.slice(0, maxReveal);
 }
 
-// Maschera lettere sul titolo corto includendo sia gli indizi a tempo (hint) sia le lettere trovate dal giocatore (matched)
-function buildTitleMask(shortTitle, revealOrder, elapsedMs, matchedIndicesSet) {
-  const chars = Array.from(shortTitle || '');
+function getTimedHintSet(revealOrder, elapsedMs) {
   const totalHints = revealOrder.length;
   const startMs = 5000;
   const endMs = ROUND_DURATION_MS - 6000;
@@ -114,11 +117,15 @@ function buildTitleMask(shortTitle, revealOrder, elapsedMs, matchedIndicesSet) {
     const progress = Math.min(1, (elapsedMs - startMs) / (endMs - startMs));
     countToReveal = Math.floor(progress * totalHints);
   }
-  const revealedSet = new Set(revealOrder.slice(0, countToReveal));
+  return new Set(revealOrder.slice(0, countToReveal));
+}
+
+function buildTitleMask(shortTitle, revealOrder, elapsedMs, matchedIndicesSet) {
+  const chars = Array.from(shortTitle || '');
+  const revealedSet = getTimedHintSet(revealOrder, elapsedMs);
 
   return chars.map((ch, idx) => {
-    const isAlphaNum = /[a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/.test(ch);
-    if (!isAlphaNum) return { type: 'sep', char: ch };
+    if (!isAlphaNumChar(ch)) return { type: 'sep', char: ch };
     if (matchedIndicesSet && matchedIndicesSet.has(idx)) {
       return { type: 'matched', char: ch.toUpperCase() };
     }
@@ -129,7 +136,29 @@ function buildTitleMask(shortTitle, revealOrder, elapsedMs, matchedIndicesSet) {
   });
 }
 
-async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medium', usedIds = []) {
+// Ricostruisce la risposta completa unendo le lettere già fisse (verdi + gialle) con quelle nuove digitate
+function reconstructGuess(shortTitle, revealOrder, elapsedMs, matchedIndicesSet, newTyped) {
+  const chars = Array.from(shortTitle || '');
+  const revealedSet = getTimedHintSet(revealOrder, elapsedMs);
+  const typedLetters = Array.from((newTyped || '').replace(/[^a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/g, ''));
+  let cursor = 0;
+  let fullOut = '';
+
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    if (!isAlphaNumChar(ch)) {
+      fullOut += ch;
+    } else if ((matchedIndicesSet && matchedIndicesSet.has(i)) || revealedSet.has(i)) {
+      fullOut += ch;
+    } else {
+      fullOut += typedLetters[cursor] || '';
+      cursor++;
+    }
+  }
+  return fullOut;
+}
+
+async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medium', usedIds = [], usedImages = []) {
   const cat = CATEGORIES[categoryKey] || CATEGORIES.disney_pixar;
 
   for (let attempt = 0; attempt < 15; attempt++) {
@@ -139,33 +168,50 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
     if (!res.ok) throw new Error('Errore TMDB discover: ' + res.status);
     const data = await res.json();
     let list = (data.results || []).filter(m => m.id && m.title && !usedIds.includes(m.id));
-    if (!list.length) {
-      list = (data.results || []).filter(m => m.id && m.title);
-    }
+    if (!list.length) list = (data.results || []).filter(m => m.id && m.title);
     if (!list.length) continue;
 
     const movie = list[Math.floor(Math.random() * list.length)];
-    const imgUrl = `https://api.themoviedb.org/3/movie/${movie.id}/images?api_key=${TMDB_API_KEY}`;
-    const imgRes = await fetch(imgUrl);
-    if (!imgRes.ok) continue;
-    const imgData = await imgRes.json();
+    let imageUrl = null;
 
-    let frames = (imgData.backdrops || []).filter(b => b.file_path && b.iso_639_1 === null && b.width >= 800);
-    if (frames.length === 0) continue;
-
-    frames.sort((a, b) => (a.vote_count || 0) - (b.vote_count || 0));
-
-    if (difficulty === 'easy') {
-      if (frames.length >= 6) frames = frames.slice(0, Math.min(frames.length, 10));
-    } else if (difficulty === 'medium') {
-      if (frames.length >= 8) frames = frames.slice(0, Math.ceil(frames.length * 0.6));
-      else if (frames.length >= 4) frames = frames.slice(0, frames.length - 2);
-    } else {
-      if (frames.length >= 8) frames = frames.slice(0, Math.max(3, Math.ceil(frames.length * 0.35)));
-      else if (frames.length >= 3) frames = frames.slice(0, frames.length - 1);
+    // 1. Se hai inserito veri frame manuali per questo film, usa quelli!
+    const customList = CUSTOM_FRAMES[movie.id];
+    if (customList && customList.length > 0) {
+      const available = customList.filter(u => !usedImages.includes(u));
+      const pool = available.length ? available : customList;
+      imageUrl = pool[Math.floor(Math.random() * pool.length)];
     }
 
-    const chosen = frames[Math.floor(Math.random() * frames.length)];
+    // 2. Altrimenti usa TMDB backdrops senza testo, evitando di ripetere le stesse immagini
+    if (!imageUrl) {
+      const imgUrl = `https://api.themoviedb.org/3/movie/${movie.id}/images?api_key=${TMDB_API_KEY}`;
+      const imgRes = await fetch(imgUrl);
+      if (!imgRes.ok) continue;
+      const imgData = await imgRes.json();
+
+      let frames = (imgData.backdrops || []).filter(b => b.file_path && b.iso_639_1 === null && b.width >= 800);
+      if (frames.length === 0) continue;
+
+      // Rimuove immagini già usate in questa sessione
+      const unused = frames.filter(b => !usedImages.includes(`https://image.tmdb.org/t/p/w1280${b.file_path}`));
+      if (unused.length > 0) frames = unused;
+
+      // Ordina per vote_count crescente: le prime sono le meno popolari/promozionali
+      frames.sort((a, b) => (a.vote_count || 0) - (b.vote_count || 0));
+
+      if (difficulty === 'easy') {
+        // Facile: va bene qualsiasi
+      } else if (difficulty === 'medium') {
+        if (frames.length >= 6) frames = frames.slice(0, Math.ceil(frames.length * 0.7));
+      } else {
+        // Difficile: esclude le top 3 più votate (copertine ufficiali)
+        if (frames.length >= 6) frames = frames.slice(0, Math.max(2, frames.length - 3));
+      }
+
+      const chosen = frames[Math.floor(Math.random() * frames.length)];
+      imageUrl = `https://image.tmdb.org/t/p/w1280${chosen.file_path}`;
+    }
+
     const shortTitle = getShortTitle(movie.title);
 
     return {
@@ -175,9 +221,9 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
       originalTitle: movie.original_title,
       year: (movie.release_date || '').slice(0, 4),
       overview: movie.overview || '',
-      imageUrl: `https://image.tmdb.org/t/p/w1280${chosen.file_path}`,
-      cropX: Math.floor(Math.random() * 68) + 16,
-      cropY: Math.floor(Math.random() * 68) + 16,
+      imageUrl,
+      cropX: Math.floor(Math.random() * 72) + 14,
+      cropY: Math.floor(Math.random() * 72) + 14,
       titlesToMatch: [
         movie.title,
         shortTitle,
@@ -213,9 +259,6 @@ function sanitizeRoom(room, playerId) {
   const elapsed = room.roundStartedAt ? Math.max(0, now - room.roundStartedAt) : 0;
   const remainingSec = room.state === 'playing' ? Math.max(0, Math.ceil((room.roundEndsAt - now) / 1000)) : 0;
 
-  const skipVotes = allPlayers.filter(p => p.votedSkip).length;
-  const totalPlayers = allPlayers.length;
-
   return {
     code: room.code,
     category: room.category,
@@ -230,8 +273,8 @@ function sanitizeRoom(room, playerId) {
     maxRounds: room.maxRounds,
     remainingSec,
     elapsedSec: Math.floor(elapsed / 1000),
-    skipVotes,
-    totalPlayers,
+    skipVotes: allPlayers.filter(p => p.votedSkip).length,
+    totalPlayers: allPlayers.length,
     skippedByVote: Boolean(room.skippedByVote),
     players,
     me: me ? {
@@ -277,8 +320,9 @@ async function startNextRound(room) {
     return;
   }
   room.round += 1;
-  const movie = await fetchRandomMovie(room.category, room.difficulty, room.usedMovieIds);
+  const movie = await fetchRandomMovie(room.category, room.difficulty, room.usedMovieIds, room.usedImageUrls);
   room.usedMovieIds.push(movie.id);
+  room.usedImageUrls.push(movie.imageUrl);
   room.currentMovie = movie;
   room.lastWinner = null;
   room.roundStartedAt = Date.now();
@@ -346,6 +390,7 @@ const server = http.createServer(async (req, res) => {
         maxRounds: validRounds,
         imageMode: validImageMode,
         usedMovieIds: [],
+        usedImageUrls: [],
         hostId: playerId,
         state: 'lobby',
         round: 0,
@@ -390,6 +435,7 @@ const server = http.createServer(async (req, res) => {
       if (room.state === 'ended') {
         room.round = 0;
         room.usedMovieIds = [];
+        room.usedImageUrls = [];
         for (const p of Object.values(room.players)) {
           p.score = 0;
           p.matchedIndices = [];
@@ -410,9 +456,7 @@ const server = http.createServer(async (req, res) => {
 
       const allPlayers = Object.values(room.players);
       const everyoneSkipped = allPlayers.length > 0 && allPlayers.every(p => p.votedSkip);
-      if (everyoneSkipped) {
-        finishRound(room, true);
-      }
+      if (everyoneSkipped) finishRound(room, true);
       return sendJson(res, 200, { skipped: everyoneSkipped, room: sanitizeRoom(room, playerId) });
     }
 
@@ -425,8 +469,16 @@ const server = http.createServer(async (req, res) => {
       const player = room.players[playerId];
       if (player.guessedThisRound) return sendJson(res, 200, { correct: false, room: sanitizeRoom(room, playerId) });
 
+      const elapsed = room.roundStartedAt ? Math.max(0, Date.now() - room.roundStartedAt) : 0;
+      const matchedSet = new Set(player.matchedIndices || []);
+      const shortTitle = room.currentMovie.shortTitle || room.currentMovie.title;
+      const hintOrder = room.currentMovie.hintOrder || [];
+
+      // Ricostruisce la parola unendo le lettere fisse (verdi/gialle) con quelle nuove digitate
+      const combinedGuess = reconstructGuess(shortTitle, hintOrder, elapsed, matchedSet, guess);
+
       player.attempts += 1;
-      const isCorrect = checkGuess(guess, room.currentMovie.titlesToMatch);
+      const isCorrect = checkGuess(combinedGuess, room.currentMovie.titlesToMatch) || checkGuess(guess, room.currentMovie.titlesToMatch);
       if (isCorrect) {
         const remaining = Math.max(0, room.roundEndsAt - Date.now());
         const points = Math.max(100, Math.round(100 + (remaining / ROUND_DURATION_MS) * 400));
@@ -439,22 +491,21 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { correct: true, points, room: sanitizeRoom(room, playerId) });
       }
 
-      // Se la risposta è sbagliata, controlla lettera per lettera e salva quelle messe al posto giusto!
-      const shortChars = Array.from(room.currentMovie.shortTitle || '');
-      const typedLetters = (guess || '').replace(/[^a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/g, '');
-      const matchedSet = new Set(player.matchedIndices || []);
+      // Salva le nuove lettere giuste nelle caselle rimaste vuote
+      const shortChars = Array.from(shortTitle);
+      const revealedSet = getTimedHintSet(hintOrder, elapsed);
+      const typedLetters = Array.from((guess || '').replace(/[^a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/g, ''));
       let newlyMatched = 0;
       let cursor = 0;
 
       for (let i = 0; i < shortChars.length; i++) {
         const ch = shortChars[i];
-        if (!/[a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/.test(ch)) continue;
+        if (!isAlphaNumChar(ch)) continue;
+        if (matchedSet.has(i) || revealedSet.has(i)) continue;
         const userCh = typedLetters[cursor];
         if (userCh && normalizeChar(userCh) === normalizeChar(ch)) {
-          if (!matchedSet.has(i)) {
-            matchedSet.add(i);
-            newlyMatched += 1;
-          }
+          matchedSet.add(i);
+          newlyMatched += 1;
         }
         cursor++;
       }
