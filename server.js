@@ -7,20 +7,16 @@ const TMDB_API_KEY = process.env.TMDB_API_KEY || "e2ef9179e8d8bdb1dfe5bac7ffa120
 const PORT = process.env.PORT || 3000;
 
 const rooms = new Map();
-const ROUND_DURATION_MS = 40000;
-const BLUR_DURATION_MS = 20000;
+const ROUND_DURATION_MS = 45000;
+const BLUR_DURATION_MS = 22000;
 const ALLOWED_ROUNDS = [5, 10, 20];
 const ALLOWED_DIFFICULTIES = ['easy', 'medium', 'hard'];
 const ALLOWED_MODES = ['blur', 'clear', 'pixel'];
 
-// Se vuoi aggiungere VERE scene casuali prese da siti di screencaps,
-// aggiungi qui l'ID TMDB del film con l'array di URL diretti delle immagini.
 const CUSTOM_FRAMES = {};
 
-// Liste curate con SOLO i film più famosi
 const MOVIE_LISTS = {
   disney_pixar: [
-    // Grandi Classici Disney (SOLO animazione)
     "Biancaneve e i sette nani", "Pinocchio", "Fantasia", "Dumbo", "Bambi",
     "Cenerentola", "Alice nel Paese delle Meraviglie", "Le avventure di Peter Pan",
     "Lilli e il vagabondo", "La bella addormentata nel bosco", "La carica dei 101",
@@ -32,7 +28,6 @@ const MOVIE_LISTS = {
     "Il pianeta del tesoro", "Koda fratello orso", "La principessa e il ranocchio",
     "Rapunzel - L'intreccio della torre", "Ralph Spaccatutto", "Frozen - Il regno di ghiaccio",
     "Big Hero 6", "Zootropolis", "Oceania", "Encanto", "Elemental",
-    // Grandi Classici Pixar (SOLO animazione)
     "Toy Story", "A Bug's Life - Megaminimondo", "Toy Story 2", "Monsters & Co.",
     "Alla ricerca di Nemo", "Gli Incredibili", "Cars - Motori ruggenti", "Ratatouille",
     "WALL-E", "Up", "Toy Story 3", "Ribelle - The Brave", "Monsters University",
@@ -94,37 +89,6 @@ function normalizeChar(ch) {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
-function normalizeTitle(str) {
-  return (str || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\b(il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|di|da|in|e|ed|the|a|an|of|and)\b/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function checkGuess(guess, titles) {
-  const g = normalizeTitle(guess);
-  if (g.length < 2) return false;
-  const gWords = g.split(' ').filter(Boolean);
-
-  return titles.some(t => {
-    const nt = normalizeTitle(t);
-    if (!nt) return false;
-    if (g === nt) return true;
-    if (nt.length >= 5 && g.length >= Math.max(4, Math.floor(nt.length * 0.6)) && (nt.includes(g) || g.includes(nt))) {
-      return true;
-    }
-    const ntWords = nt.split(' ').filter(Boolean);
-    if (gWords.length >= 2 && gWords.every(w => ntWords.includes(w))) {
-      return true;
-    }
-    return false;
-  });
-}
-
 function buildHintSchedule(shortTitle) {
   const chars = Array.from(shortTitle || '');
   const letterIndices = [];
@@ -141,7 +105,7 @@ function buildHintSchedule(shortTitle) {
 
 function getTimedHintSet(revealOrder, elapsedMs) {
   const totalHints = revealOrder.length;
-  const startMs = 5000;
+  const startMs = 6000;
   const endMs = ROUND_DURATION_MS - 6000;
   let countToReveal = 0;
   if (elapsedMs >= startMs && totalHints > 0) {
@@ -156,36 +120,15 @@ function buildTitleMask(shortTitle, revealOrder, elapsedMs, matchedIndicesSet) {
   const revealedSet = getTimedHintSet(revealOrder, elapsedMs);
 
   return chars.map((ch, idx) => {
-    if (!isAlphaNumChar(ch)) return { type: 'sep', char: ch };
+    if (!isAlphaNumChar(ch)) return { idx, type: 'sep', char: ch };
     if (matchedIndicesSet && matchedIndicesSet.has(idx)) {
-      return { type: 'matched', char: ch.toUpperCase() };
+      return { idx, type: 'matched', char: ch.toUpperCase() };
     }
     if (revealedSet.has(idx)) {
-      return { type: 'hint', char: ch.toUpperCase() };
+      return { idx, type: 'hint', char: ch.toUpperCase() };
     }
-    return { type: 'blank', char: '' };
+    return { idx, type: 'blank', char: '' };
   });
-}
-
-function reconstructGuess(shortTitle, revealOrder, elapsedMs, matchedIndicesSet, newTyped) {
-  const chars = Array.from(shortTitle || '');
-  const revealedSet = getTimedHintSet(revealOrder, elapsedMs);
-  const typedLetters = Array.from((newTyped || '').replace(/[^a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/g, ''));
-  let cursor = 0;
-  let fullOut = '';
-
-  for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i];
-    if (!isAlphaNumChar(ch)) {
-      fullOut += ch;
-    } else if ((matchedIndicesSet && matchedIndicesSet.has(i)) || revealedSet.has(i)) {
-      fullOut += ch;
-    } else {
-      fullOut += typedLetters[cursor] || '';
-      cursor++;
-    }
-  }
-  return fullOut;
 }
 
 async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medium', usedIds = [], usedImages = []) {
@@ -199,14 +142,12 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
     const data = await res.json();
     let results = data.results || [];
 
-    // Per Disney & Pixar: SCARTA tutti i remake live-action! Tiene SOLO film di animazione (genre_id 16)
     if (categoryKey === 'disney_pixar') {
       results = results.filter(m => Array.isArray(m.genre_ids) && m.genre_ids.includes(16));
     }
 
     if (!results.length) continue;
 
-    // Prende il risultato più votato/famoso tra quelli filtrati
     const movie = results.sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0))[0];
     if (!movie || !movie.id) continue;
     if (usedIds.includes(movie.id) && usedIds.length < titleList.length - 1) continue;
@@ -255,13 +196,6 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
       imageUrl,
       cropX: Math.floor(Math.random() * 72) + 14,
       cropY: Math.floor(Math.random() * 72) + 14,
-      titlesToMatch: [
-        movie.title,
-        shortTitle,
-        movie.original_title,
-        getShortTitle(movie.original_title),
-        queryTitle
-      ].filter(Boolean),
       hintOrder: buildHintSchedule(shortTitle)
     };
   }
@@ -281,8 +215,7 @@ function sanitizeRoom(room, playerId) {
       name: p.name,
       score: p.score,
       guessedThisRound: p.guessedThisRound,
-      votedSkip: Boolean(p.votedSkip),
-      attempts: p.attempts
+      votedSkip: Boolean(p.votedSkip)
     }))
     .sort((a, b) => b.score - a.score);
 
@@ -363,7 +296,6 @@ async function startNextRound(room) {
   for (const p of Object.values(room.players)) {
     p.guessedThisRound = false;
     p.votedSkip = false;
-    p.attempts = 0;
     p.matchedIndices = [];
   }
 }
@@ -376,20 +308,13 @@ function readJson(req) {
       if (body.length > 1e5) req.destroy();
     });
     req.on('end', () => {
-      try {
-        resolve(body ? JSON.parse(body) : {});
-      } catch (e) {
-        reject(e);
-      }
+      try { resolve(body ? JSON.parse(body) : {}); } catch (e) { reject(e); }
     });
   });
 }
 
 function sendJson(res, status, data) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store'
-  });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(data));
 }
 
@@ -416,25 +341,13 @@ const server = http.createServer(async (req, res) => {
       while (rooms.has(code)) code = makeCode();
       const playerId = crypto.randomUUID();
       const room = {
-        code,
-        category: validCategory,
-        difficulty: validDifficulty,
-        maxRounds: validRounds,
-        imageMode: validImageMode,
-        usedMovieIds: [],
-        usedImageUrls: [],
-        hostId: playerId,
-        state: 'lobby',
-        round: 0,
-        skippedByVote: false,
+        code, category: validCategory, difficulty: validDifficulty, maxRounds: validRounds,
+        imageMode: validImageMode, usedMovieIds: [], usedImageUrls: [], hostId: playerId,
+        state: 'lobby', round: 0, skippedByVote: false,
         players: {
-          [playerId]: { id: playerId, name: cleanName, score: 0, guessedThisRound: false, votedSkip: false, attempts: 0, matchedIndices: [] }
+          [playerId]: { id: playerId, name: cleanName, score: 0, guessedThisRound: false, votedSkip: false, matchedIndices: [] }
         },
-        currentMovie: null,
-        roundStartedAt: 0,
-        roundEndsAt: 0,
-        lastWinner: null,
-        lastError: null
+        currentMovie: null, roundStartedAt: 0, roundEndsAt: 0, lastWinner: null, lastError: null
       };
       rooms.set(code, room);
       return sendJson(res, 200, { playerId, room: sanitizeRoom(room, playerId) });
@@ -442,12 +355,11 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && url.pathname === '/api/join') {
       const { code, name } = await readJson(req);
-      const roomCode = (code || '').trim().toUpperCase();
-      const room = rooms.get(roomCode);
+      const room = rooms.get((code || '').trim().toUpperCase());
       if (!room) return sendJson(res, 404, { error: 'Stanza non trovata. Controlla il codice.' });
       const cleanName = (name || 'Giocatore').trim().slice(0, 20) || 'Giocatore';
       const playerId = crypto.randomUUID();
-      room.players[playerId] = { id: playerId, name: cleanName, score: 0, guessedThisRound: false, votedSkip: false, attempts: 0, matchedIndices: [] };
+      room.players[playerId] = { id: playerId, name: cleanName, score: 0, guessedThisRound: false, votedSkip: false, matchedIndices: [] };
       return sendJson(res, 200, { playerId, room: sanitizeRoom(room, playerId) });
     }
 
@@ -465,13 +377,8 @@ const server = http.createServer(async (req, res) => {
       if (!room) return sendJson(res, 404, { error: 'Stanza non trovata.' });
       if (room.hostId !== playerId) return sendJson(res, 403, { error: 'Solo chi ha creato la stanza può avviare.' });
       if (room.state === 'ended') {
-        room.round = 0;
-        room.usedMovieIds = [];
-        room.usedImageUrls = [];
-        for (const p of Object.values(room.players)) {
-          p.score = 0;
-          p.matchedIndices = [];
-        }
+        room.round = 0; room.usedMovieIds = []; room.usedImageUrls = [];
+        for (const p of Object.values(room.players)) { p.score = 0; p.matchedIndices = []; }
       }
       await startNextRound(room);
       return sendJson(res, 200, { room: sanitizeRoom(room, playerId) });
@@ -482,18 +389,16 @@ const server = http.createServer(async (req, res) => {
       const room = rooms.get((code || '').trim().toUpperCase());
       if (!room || !room.players[playerId]) return sendJson(res, 404, { error: 'Stanza o giocatore non trovato.' });
       if (room.state !== 'playing') return sendJson(res, 200, { room: sanitizeRoom(room, playerId) });
-
-      const player = room.players[playerId];
-      player.votedSkip = !player.votedSkip;
-
+      room.players[playerId].votedSkip = !room.players[playerId].votedSkip;
       const allPlayers = Object.values(room.players);
       const everyoneSkipped = allPlayers.length > 0 && allPlayers.every(p => p.votedSkip);
       if (everyoneSkipped) finishRound(room, true);
       return sendJson(res, 200, { skipped: everyoneSkipped, room: sanitizeRoom(room, playerId) });
     }
 
-    if (req.method === 'POST' && url.pathname === '/api/guess') {
-      const { code, playerId, guess } = await readJson(req);
+    // Controllo istantaneo di UNA singola lettera in una posizione precisa (senza premere Invio!)
+    if (req.method === 'POST' && url.pathname === '/api/check-char') {
+      const { code, playerId, index, char } = await readJson(req);
       const room = rooms.get((code || '').trim().toUpperCase());
       if (!room || !room.players[playerId]) return sendJson(res, 404, { error: 'Stanza o giocatore non trovato.' });
       if (room.state !== 'playing') return sendJson(res, 200, { correct: false, room: sanitizeRoom(room, playerId) });
@@ -501,47 +406,46 @@ const server = http.createServer(async (req, res) => {
       const player = room.players[playerId];
       if (player.guessedThisRound) return sendJson(res, 200, { correct: false, room: sanitizeRoom(room, playerId) });
 
-      const elapsed = room.roundStartedAt ? Math.max(0, Date.now() - room.roundStartedAt) : 0;
-      const matchedSet = new Set(player.matchedIndices || []);
       const shortTitle = room.currentMovie.shortTitle || room.currentMovie.title;
-      const hintOrder = room.currentMovie.hintOrder || [];
+      const chars = Array.from(shortTitle);
+      const idx = Number(index);
+      const target = chars[idx];
 
-      const combinedGuess = reconstructGuess(shortTitle, hintOrder, elapsed, matchedSet, guess);
-
-      player.attempts += 1;
-      const isCorrect = checkGuess(combinedGuess, room.currentMovie.titlesToMatch) || checkGuess(guess, room.currentMovie.titlesToMatch);
-      if (isCorrect) {
-        const remaining = Math.max(0, room.roundEndsAt - Date.now());
-        const points = Math.max(100, Math.round(100 + (remaining / ROUND_DURATION_MS) * 400));
-        player.score += points;
-        player.guessedThisRound = true;
-        if (!room.lastWinner) room.lastWinner = player.name;
-
-        const everyoneDone = Object.values(room.players).every(p => p.guessedThisRound);
-        if (everyoneDone) finishRound(room, false);
-        return sendJson(res, 200, { correct: true, points, room: sanitizeRoom(room, playerId) });
+      if (!target || !isAlphaNumChar(target)) {
+        return sendJson(res, 200, { correct: false, room: sanitizeRoom(room, playerId) });
       }
 
-      const shortChars = Array.from(shortTitle);
-      const revealedSet = getTimedHintSet(hintOrder, elapsed);
-      const typedLetters = Array.from((guess || '').replace(/[^a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/g, ''));
-      let newlyMatched = 0;
-      let cursor = 0;
+      const isMatch = normalizeChar(char) === normalizeChar(target);
+      if (isMatch) {
+        const matchedSet = new Set(player.matchedIndices || []);
+        matchedSet.add(idx);
+        player.matchedIndices = Array.from(matchedSet);
 
-      for (let i = 0; i < shortChars.length; i++) {
-        const ch = shortChars[i];
-        if (!isAlphaNumChar(ch)) continue;
-        if (matchedSet.has(i) || revealedSet.has(i)) continue;
-        const userCh = typedLetters[cursor];
-        if (userCh && normalizeChar(userCh) === normalizeChar(ch)) {
-          matchedSet.add(i);
-          newlyMatched += 1;
+        // Controlla se tutte le lettere (tra verdi e gialle) sono ora complete!
+        const elapsed = room.roundStartedAt ? Math.max(0, Date.now() - room.roundStartedAt) : 0;
+        const revealedSet = getTimedHintSet(room.currentMovie.hintOrder || [], elapsed);
+        let allComplete = true;
+        for (let i = 0; i < chars.length; i++) {
+          if (isAlphaNumChar(chars[i]) && !matchedSet.has(i) && !revealedSet.has(i)) {
+            allComplete = false;
+            break;
+          }
         }
-        cursor++;
-      }
-      player.matchedIndices = Array.from(matchedSet);
 
-      return sendJson(res, 200, { correct: false, newlyMatched, room: sanitizeRoom(room, playerId) });
+        if (allComplete) {
+          const remaining = Math.max(0, room.roundEndsAt - Date.now());
+          const points = Math.max(100, Math.round(100 + (remaining / ROUND_DURATION_MS) * 400));
+          player.score += points;
+          player.guessedThisRound = true;
+          if (!room.lastWinner) room.lastWinner = player.name;
+          if (Object.values(room.players).every(p => p.guessedThisRound)) finishRound(room, false);
+          return sendJson(res, 200, { correct: true, completed: true, points, index: idx, room: sanitizeRoom(room, playerId) });
+        }
+
+        return sendJson(res, 200, { correct: true, completed: false, index: idx, room: sanitizeRoom(room, playerId) });
+      }
+
+      return sendJson(res, 200, { correct: false, completed: false, index: idx, room: sanitizeRoom(room, playerId) });
     }
 
     sendJson(res, 404, { error: 'Percorso non trovato' });
