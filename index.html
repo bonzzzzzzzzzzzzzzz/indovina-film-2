@@ -36,42 +36,19 @@
     button.skip-btn.voted { background: #7e22ce; border-color: #a855f7; color: #fff; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Pulsanti stile Disney+ con animazioni su hover e selezione */
     .opt-group { display: flex; gap: 8px; margin-bottom: 6px; }
     .opt-btn {
-      position: relative;
-      overflow: hidden;
-      flex: 1;
-      padding: 11px 6px;
-      border-radius: 10px;
-      background: #0f1115;
-      border: 1.5px solid #334155;
-      color: #cbd5e1;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      z-index: 1;
+      position: relative; overflow: hidden; flex: 1; padding: 11px 6px; border-radius: 10px;
+      background: #0f1115; border: 1.5px solid #334155; color: #cbd5e1;
+      font-size: 0.85rem; font-weight: 700; cursor: pointer; z-index: 1;
     }
-    .opt-btn::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      transition: opacity 0.35s ease;
-      z-index: -1;
-    }
+    .opt-btn::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s ease; z-index: -1; }
     .opt-btn:hover::before, .opt-btn.active::before { opacity: 1; }
     .opt-btn:hover, .opt-btn.active { color: #fff; transform: scale(1.03); }
     .opt-btn::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: -120%;
-      width: 60%;
-      height: 100%;
+      content: ""; position: absolute; top: 0; left: -120%; width: 60%; height: 100%;
       background: linear-gradient(90deg, transparent, rgba(255,255,255,0.38), transparent);
-      transform: skewX(-20deg);
-      z-index: -1;
+      transform: skewX(-20deg); z-index: -1;
     }
     .opt-btn:hover::after { animation: sheenSweep 0.75s ease forwards; }
     @keyframes sheenSweep { to { left: 140%; } }
@@ -104,7 +81,6 @@
     .frame-wrap { width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 12px; background: #000; position: relative; border: 1px solid #334155; perspective: 900px; }
     .frame-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s linear, filter 1s linear; pointer-events: none; user-select: none; }
 
-    /* Griglia 3D tessere che si girano (modalità Pixel) */
     .tile-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(6, 1fr); z-index: 2; pointer-events: none; }
     .tile-wrap { width: 100%; height: 100%; perspective: 600px; }
     .tile-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -113,19 +89,10 @@
     .tile-front { background: #0a0c10; border: 1px solid rgba(255, 255, 255, 0.04); }
     .tile-back { transform: rotateY(180deg); background-repeat: no-repeat; }
 
-    /* Caselle lettere del titolo corto (scrittura diretta senza casella testo visibile) */
     .word-boxes-wrap {
-      position: relative;
-      margin-top: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 6px 4px;
-      padding: 10px 6px;
-      cursor: text;
-      border-radius: 12px;
-      background: rgba(15, 17, 21, 0.6);
-      border: 1px solid #262c38;
+      position: relative; margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center;
+      gap: 6px 4px; padding: 10px 6px; cursor: text; border-radius: 12px;
+      background: rgba(15, 17, 21, 0.6); border: 1px solid #262c38;
     }
     .word-group { display: flex; gap: 4px; margin: 0 5px; }
     .letter-slot { width: 28px; height: 36px; perspective: 500px; }
@@ -137,81 +104,22 @@
     }
     .letter-front { background: #0f1115; border: 1.5px solid #334155; color: #f8fafc; }
     .letter-front.filled { border-color: #6366f1; background: #1e1b4b; }
-    .letter-front.cursor {
-      border-color: #818cf8;
-      box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.55);
-      animation: cursorBlink 1s ease infinite;
-    }
-    @keyframes cursorBlink {
-      0%, 100% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.6); }
-      50% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.15); }
-    }
-    /* Indizio a tempo (giallo) */
+    .letter-front.cursor { border-color: #818cf8; box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.55); animation: cursorBlink 1s ease infinite; }
+    @keyframes cursorBlink { 0%, 100% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.6); } 50% { box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.15); } }
     .letter-back.hint-back { transform: rotateY(180deg); background: #422006; border: 1.5px solid #facc15; color: #fde047; }
-    /* Lettera indovinata dal giocatore in un tentativo sbagliato (verde luminoso!) */
-    .letter-back.matched-back {
-      transform: rotateY(180deg);
-      background: #14532d;
-      border: 1.5px solid #4ade80;
-      color: #86efac;
-      box-shadow: 0 0 12px rgba(74, 222, 128, 0.6);
-    }
+    .letter-back.matched-back { transform: rotateY(180deg); background: #14532d; border: 1.5px solid #4ade80; color: #86efac; box-shadow: 0 0 12px rgba(74, 222, 128, 0.6); }
     .letter-sep { display: flex; align-items: center; justify-content: center; min-width: 10px; font-weight: 800; color: #94a3b8; font-size: 1rem; }
 
-    /* Input completamente nascosto per scrivere subito da tastiera */
-    .hidden-typing-input {
-      position: fixed;
-      opacity: 0;
-      pointer-events: none;
-      width: 1px;
-      height: 1px;
-      left: -9999px;
-      top: -9999px;
-    }
+    .hidden-typing-input { position: fixed; opacity: 0; pointer-events: none; width: 1px; height: 1px; left: -9999px; top: -9999px; }
 
-    /* Podio finale (3° sinistra, 1° centro alto, 2° destra) */
-    .podium {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 10px;
-      margin: 18px 0 20px;
-      min-height: 170px;
-    }
-    .podium-col {
-      flex: 1;
-      max-width: 130px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      animation: cardIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
+    .podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 18px 0 20px; min-height: 170px; }
+    .podium-col { flex: 1; max-width: 130px; display: flex; flex-direction: column; align-items: center; animation: cardIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .podium-col.first { animation-delay: 0.25s; }
     .podium-col.second { animation-delay: 0.12s; }
     .podium-col.third { animation-delay: 0.02s; }
-    .podium-name {
-      font-weight: 800;
-      font-size: 0.92rem;
-      text-align: center;
-      margin-bottom: 4px;
-      word-break: break-word;
-    }
-    .podium-score {
-      font-size: 0.8rem;
-      color: #cbd5e1;
-      margin-bottom: 6px;
-    }
-    .podium-block {
-      width: 100%;
-      border-radius: 12px 12px 4px 4px;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      padding-top: 10px;
-      font-size: 1.5rem;
-      font-weight: 900;
-      color: #0f1115;
-    }
+    .podium-name { font-weight: 800; font-size: 0.92rem; text-align: center; margin-bottom: 4px; word-break: break-word; }
+    .podium-score { font-size: 0.8rem; color: #cbd5e1; margin-bottom: 6px; }
+    .podium-block { width: 100%; border-radius: 12px 12px 4px 4px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; font-size: 1.5rem; font-weight: 900; color: #0f1115; }
     .podium-block.p1 { height: 118px; background: linear-gradient(180deg, #fde047, #eab308); box-shadow: 0 0 22px rgba(250, 204, 21, 0.35); }
     .podium-block.p2 { height: 86px; background: linear-gradient(180deg, #e2e8f0, #94a3b8); }
     .podium-block.p3 { height: 60px; background: linear-gradient(180deg, #fdba74, #c2410c); }
@@ -233,29 +141,12 @@
     .fx-correct { background: rgba(20, 83, 45, 0.45); animation: fadeInOut 2.2s ease forwards; }
     .fx-correct .big-icon { font-size: 4.5rem; animation: popBounce 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
     .fx-correct .fx-text { font-size: 1.4rem; font-weight: 900; color: #4ade80; text-shadow: 0 2px 10px rgba(0,0,0,0.8); margin-top: 4px; animation: popBounce 0.6s ease; }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-14px) rotate(-8deg); }
-      40% { transform: translateX(14px) rotate(8deg); }
-      60% { transform: translateX(-10px) rotate(-4deg); }
-      80% { transform: translateX(10px) rotate(4deg); }
-    }
-    @keyframes popBounce {
-      0% { transform: scale(0.2); opacity: 0; }
-      60% { transform: scale(1.2); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    @keyframes fadeInOut {
-      0% { opacity: 0; }
-      12% { opacity: 1; }
-      82% { opacity: 1; }
-      100% { opacity: 0; }
-    }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-14px) rotate(-8deg); } 40% { transform: translateX(14px) rotate(8deg); } 60% { transform: translateX(-10px) rotate(-4deg); } 80% { transform: translateX(10px) rotate(4deg); } }
+    @keyframes popBounce { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes fadeInOut { 0% { opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
 
     .confetti-piece { position: fixed; top: -12px; width: 10px; height: 14px; border-radius: 3px; z-index: 999; pointer-events: none; animation: confettiFall linear forwards; }
-    @keyframes confettiFall {
-      to { transform: translateY(105vh) rotate(720deg); opacity: 0; }
-    }
+    @keyframes confettiFall { to { transform: translateY(105vh) rotate(720deg); opacity: 0; } }
   </style>
 </head>
 <body>
@@ -324,17 +215,14 @@
           <div id="tileGrid" class="tile-grid hidden"></div>
           <div class="badge" id="timerBadge">40s</div>
           <div class="hint hidden" id="hintBadge"></div>
-          <div id="fxWrong" class="fx-overlay fx-wrong hidden">
-            <div class="big-icon">❌</div>
-          </div>
+          <div id="fxWrong" class="fx-overlay fx-wrong hidden"><div class="big-icon">❌</div></div>
           <div id="fxCorrect" class="fx-overlay fx-correct hidden">
             <div class="big-icon">🎉</div>
             <div class="fx-text" id="fxCorrectText">ESATTO!</div>
           </div>
         </div>
 
-        <!-- Solo le caselle: scrivi direttamente con la tastiera -->
-        <div id="wordBoxes" class="word-boxes-wrap" title="Scrivi il titolo del film"></div>
+        <div id="wordBoxes" class="word-boxes-wrap" title="Scrivi le lettere mancanti"></div>
 
         <div id="revealBox" class="hidden" style="margin-top:10px; text-align:center;">
           <div id="revealLabel" style="color:#94a3b8; font-size:0.85rem;">Il film era:</div>
@@ -370,20 +258,9 @@
     const TILE_TOTAL = TILE_COLS * TILE_ROWS;
 
     let state = {
-      playerId: null,
-      code: null,
-      room: null,
-      pollTimer: null,
-      lastImg: '',
-      wrongCooldown: false,
-      wrongTimer: null,
-      tileOrder: [],
-      tileEls: [],
-      lastMaskLen: 0,
-      selectedCategory: 'marvel',
-      selectedDifficulty: 'medium',
-      selectedRounds: 10,
-      selectedMode: 'blur'
+      playerId: null, code: null, room: null, pollTimer: null, lastImg: '',
+      wrongCooldown: false, wrongTimer: null, tileOrder: [], tileEls: [], lastMaskLen: 0,
+      selectedCategory: 'marvel', selectedDifficulty: 'medium', selectedRounds: 10, selectedMode: 'blur'
     };
 
     const $ = id => document.getElementById(id);
@@ -406,12 +283,9 @@
 
     function focusTypingInput() {
       const canType = state.room && state.room.state === 'playing' && state.room.me && !state.room.me.guessedThisRound && !state.wrongCooldown;
-      if (canType) {
-        $('guessInput').focus({ preventScroll: true });
-      }
+      if (canType) $('guessInput').focus({ preventScroll: true });
     }
 
-    // Anche cliccando sulle caselle o ovunque nella finestra di gioco si rimette il focus
     $('wordBoxes').onclick = focusTypingInput;
     document.addEventListener('keydown', (e) => {
       if (!state.room || state.room.state !== 'playing') return;
@@ -434,7 +308,6 @@
       const wrap = $('wordBoxes');
       wrap.innerHTML = '';
       state.lastMaskLen = mask.length;
-
       let group = document.createElement('div');
       group.className = 'word-group';
 
@@ -452,26 +325,14 @@
           const slot = document.createElement('div');
           slot.className = 'letter-slot';
           slot.dataset.idx = idx;
-
-          const inner = document.createElement('div');
-          inner.className = 'letter-inner';
-
-          const front = document.createElement('div');
-          front.className = 'letter-front';
-
-          const back = document.createElement('div');
-          back.className = 'letter-back hint-back';
-
-          inner.appendChild(front);
-          inner.appendChild(back);
-          slot.appendChild(inner);
+          slot.innerHTML = `<div class="letter-inner"><div class="letter-front"></div><div class="letter-back hint-back"></div></div>`;
           group.appendChild(slot);
         }
       });
-
       if (group.children.length > 0) wrap.appendChild(group);
     }
 
+    // Le lettere nuove riempiono SOLO le caselle rimaste vuote!
     function updateWordBoxes(mask) {
       if (!mask || !mask.length) return;
       if (state.lastMaskLen !== mask.length || $('wordBoxes').children.length === 0) {
@@ -479,10 +340,9 @@
       }
 
       const typedLetters = ($('guessInput').value || '').replace(/[^a-zA-Z0-9àèéìòùÀÈÉÌÒÙ]/g, '').toUpperCase();
-      let typedCursor = 0;
+      let blankCursor = 0;
 
-      const slots = $('wordBoxes').querySelectorAll('.letter-slot');
-      slots.forEach(slot => {
+      $('wordBoxes').querySelectorAll('.letter-slot').forEach(slot => {
         const idx = Number(slot.dataset.idx);
         const item = mask[idx];
         const inner = slot.querySelector('.letter-inner');
@@ -493,77 +353,52 @@
           back.textContent = item.char;
           back.className = 'letter-back matched-back';
           inner.classList.add('flipped');
-          typedCursor++;
         } else if (item.type === 'hint') {
           back.textContent = item.char;
           back.className = 'letter-back hint-back';
           inner.classList.add('flipped');
-          typedCursor++;
         } else {
           inner.classList.remove('flipped');
-          const userChar = typedLetters[typedCursor] || '';
+          const userChar = typedLetters[blankCursor] || '';
           front.textContent = userChar;
           front.classList.toggle('filled', Boolean(userChar));
-          front.classList.toggle('cursor', typedCursor === typedLetters.length && !state.wrongCooldown);
-          typedCursor++;
+          front.classList.toggle('cursor', blankCursor === typedLetters.length && !state.wrongCooldown);
+          blankCursor++;
         }
       });
     }
 
     function renderPodium(players) {
-      const p1 = players[0] || null;
-      const p2 = players[1] || null;
-      const p3 = players[2] || null;
-
-      const col = (p, rankClass, blockClass, medal) => {
-        if (!p) return `<div class="podium-col ${rankClass}"></div>`;
-        return `
-          <div class="podium-col ${rankClass}">
-            <div class="podium-name">${p.name}</div>
-            <div class="podium-score">${p.score} pt</div>
-            <div class="podium-block ${blockClass}">${medal}</div>
-          </div>
-        `;
-      };
-
-      // Sinistra = 3°, Centro (più alto) = 1°, Destra = 2°
-      $('podium').innerHTML =
-        col(p3, 'third', 'p3', '3°') +
-        col(p1, 'first', 'p1', '1°') +
-        col(p2, 'second', 'p2', '2°');
+      const p1 = players[0] || null, p2 = players[1] || null, p3 = players[2] || null;
+      const col = (p, rankClass, blockClass, medal) => p
+        ? `<div class="podium-col ${rankClass}"><div class="podium-name">${p.name}</div><div class="podium-score">${p.score} pt</div><div class="podium-block ${blockClass}">${medal}</div></div>`
+        : `<div class="podium-col ${rankClass}"></div>`;
+      $('podium').innerHTML = col(p3, 'third', 'p3', '3°') + col(p1, 'first', 'p1', '1°') + col(p2, 'second', 'p2', '2°');
     }
 
     function buildTileGrid(imageUrl) {
       const grid = $('tileGrid');
       grid.innerHTML = '';
       state.tileEls = [];
-
       const order = Array.from({ length: TILE_TOTAL }, (_, i) => i);
       for (let i = order.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [order[i], order[j]] = [order[j], order[i]];
       }
       state.tileOrder = order;
-
       for (let r = 0; r < TILE_ROWS; r++) {
         for (let c = 0; c < TILE_COLS; c++) {
           const wrap = document.createElement('div');
           wrap.className = 'tile-wrap';
-
           const inner = document.createElement('div');
           inner.className = 'tile-inner';
-
           const front = document.createElement('div');
           front.className = 'tile-front';
-
           const back = document.createElement('div');
           back.className = 'tile-back';
           back.style.backgroundImage = `url("${imageUrl}")`;
           back.style.backgroundSize = `${TILE_COLS * 100}% ${TILE_ROWS * 100}%`;
-          const posX = (c / (TILE_COLS - 1)) * 100;
-          const posY = (r / (TILE_ROWS - 1)) * 100;
-          back.style.backgroundPosition = `${posX}% ${posY}%`;
-
+          back.style.backgroundPosition = `${(c / (TILE_COLS - 1)) * 100}% ${(r / (TILE_ROWS - 1)) * 100}%`;
           inner.appendChild(front);
           inner.appendChild(back);
           wrap.appendChild(inner);
@@ -576,11 +411,8 @@
     function updateTileFlip(progress) {
       const revealedCount = Math.floor(Math.max(0, Math.min(1, progress)) * TILE_TOTAL);
       for (let k = 0; k < state.tileOrder.length; k++) {
-        const idx = state.tileOrder[k];
-        const el = state.tileEls[idx];
-        if (!el) continue;
-        if (k < revealedCount) el.classList.add('flipped');
-        else el.classList.remove('flipped');
+        const el = state.tileEls[state.tileOrder[k]];
+        if (el) el.classList.toggle('flipped', k < revealedCount);
       }
     }
 
@@ -599,10 +431,7 @@
     }
 
     function clearWrongLock() {
-      if (state.wrongTimer) {
-        clearTimeout(state.wrongTimer);
-        state.wrongTimer = null;
-      }
+      if (state.wrongTimer) { clearTimeout(state.wrongTimer); state.wrongTimer = null; }
       state.wrongCooldown = false;
       $('guessBtn').disabled = false;
       $('guessInput').disabled = false;
@@ -613,13 +442,11 @@
       state.wrongCooldown = true;
       $('guessBtn').disabled = true;
       $('guessInput').disabled = true;
-
       const el = $('fxWrong');
       el.classList.remove('hidden');
       el.style.animation = 'none';
       el.offsetHeight;
       el.style.animation = '';
-
       state.wrongTimer = setTimeout(() => {
         el.classList.add('hidden');
         clearWrongLock();
@@ -639,9 +466,7 @@
     }
 
     async function api(path, body = null) {
-      const opts = body
-        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
-        : { method: 'GET' };
+      const opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method: 'GET' };
       const res = await fetch(path, opts);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Errore di connessione');
@@ -653,11 +478,8 @@
       try {
         const name = $('playerName').value.trim() || 'Giocatore';
         const data = await api('/api/create', {
-          name,
-          category: state.selectedCategory,
-          difficulty: state.selectedDifficulty,
-          maxRounds: state.selectedRounds,
-          imageMode: state.selectedMode
+          name, category: state.selectedCategory, difficulty: state.selectedDifficulty,
+          maxRounds: state.selectedRounds, imageMode: state.selectedMode
         });
         enterRoom(data.playerId, data.room);
       } catch (e) { $('homeMsg').textContent = e.message; }
@@ -682,10 +504,7 @@
       try {
         const data = await api('/api/skip', { code: state.code, playerId: state.playerId });
         render(data.room);
-      } catch (e) {
-        $('playMsg').className = 'msg err';
-        $('playMsg').textContent = e.message;
-      }
+      } catch (e) { $('playMsg').className = 'msg err'; $('playMsg').textContent = e.message; }
     };
 
     async function startRound() {
@@ -712,15 +531,12 @@
         } else {
           $('playMsg').className = 'msg err';
           $('playMsg').textContent = data.newlyMatched > 0
-            ? `Sbagliato, ma hai trovato ${data.newlyMatched} lettere giuste!`
+            ? `Bloccate ${data.newlyMatched} lettere giuste! Riempi solo le altre.`
             : 'Sbagliato! Attendi 2 secondi...';
           showWrongFx();
         }
         render(data.room);
-      } catch (err) {
-        $('playMsg').className = 'msg err';
-        $('playMsg').textContent = err.message;
-      }
+      } catch (err) { $('playMsg').className = 'msg err'; $('playMsg').textContent = err.message; }
     };
 
     function enterRoom(playerId, room) {
@@ -759,9 +575,7 @@
 
       if (room.state === 'lobby') {
         $('lobbyCode').textContent = room.code;
-        const modeTxt = modeLabels[room.imageMode] || 'Con sfocatura';
-        const diffTxt = diffLabels[room.difficulty] || 'Medio';
-        $('lobbyInfo').textContent = `${room.maxRounds} round · ${diffTxt} · ${modeTxt}`;
+        $('lobbyInfo').textContent = `${room.maxRounds} round · ${diffLabels[room.difficulty] || 'Medio'} · ${modeLabels[room.imageMode] || 'Con sfocatura'}`;
         $('startBtn').classList.toggle('hidden', !isHost);
         $('waitingHost').classList.toggle('hidden', isHost);
       }
@@ -782,7 +596,6 @@
           focusTypingInput();
         }
         img.style.objectPosition = `${room.movie.cropX}% ${room.movie.cropY}%`;
-
         updateWordBoxes(room.movie.titleMask || []);
 
         const revealSec = room.blurDurationSec || 20;
@@ -799,25 +612,16 @@
           const startBlur = 8;
           const startScale = room.difficulty === 'easy' ? 2.1 : room.difficulty === 'hard' ? 3.5 : 2.8;
           let scale = 1, blur = 0;
-
-          if (isFullyShown || room.imageMode === 'clear') {
-            scale = 1;
-            blur = 0;
-          } else if (e < revealSec) {
+          if (!isFullyShown && room.imageMode !== 'clear' && e < revealSec) {
             const progress = e / revealSec;
             blur = Math.max(0, startBlur * (1 - progress));
             scale = 1 + (startScale - 1) * (1 - progress);
-          } else {
-            scale = 1;
-            blur = 0;
           }
-
           img.style.transform = `scale(${scale.toFixed(2)})`;
           img.style.filter = `blur(${blur.toFixed(2)}px)`;
         }
 
         $('timerBadge').textContent = room.state === 'playing' ? `${room.remainingSec}s` : (room.skippedByVote ? 'Saltato' : 'Fine round');
-
         if (room.movie.year && room.state === 'playing') {
           $('hintBadge').textContent = `Indizio anno: ${room.movie.year}`;
           $('hintBadge').classList.remove('hidden');
@@ -839,10 +643,7 @@
         const skipBtn = $('skipBtn');
         const voted = room.me && room.me.votedSkip;
         skipBtn.classList.toggle('voted', Boolean(voted));
-        skipBtn.textContent = voted
-          ? `Annulla voto skip (${room.skipVotes}/${room.totalPlayers})`
-          : `Salta film (${room.skipVotes}/${room.totalPlayers})`;
-
+        skipBtn.textContent = voted ? `Annulla voto skip (${room.skipVotes}/${room.totalPlayers})` : `Salta film (${room.skipVotes}/${room.totalPlayers})`;
         $('nextRoundBtn').classList.toggle('hidden', !(revealed && isHost));
       }
 
