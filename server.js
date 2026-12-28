@@ -14,7 +14,7 @@ const ALLOWED_ROUNDS = [5, 10, 20];
 const ALLOWED_DIFFICULTIES = ['easy', 'medium', 'hard'];
 const ALLOWED_MODES = ['blur', 'clear', 'pixel'];
 
-// Configurazione filtri TMDB per le 3 categorie (solo film più famosi, inclusi i vecchi classici)
+// Configurazione filtri TMDB per le 3 categorie (solo film più famosi)
 const CATEGORIES = {
   marvel: {
     label: 'Marvel',
@@ -23,8 +23,9 @@ const CATEGORIES = {
   },
   disney_pixar: {
     label: 'Disney & Pixar',
-    params: 'with_companies=2|3|6125&sort_by=vote_count.desc&vote_count.gte=3000',
-    maxPage: 5
+    // SOLO film di animazione (with_genres=16) di Disney e Pixar più famosi
+    params: 'with_companies=2|3|6125&with_genres=16&sort_by=vote_count.desc&vote_count.gte=2500',
+    maxPage: 4
   },
   star_wars: {
     label: 'Star Wars',
