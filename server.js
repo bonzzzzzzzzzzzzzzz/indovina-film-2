@@ -71,10 +71,27 @@ function makeCode() {
   return out;
 }
 
-function getShortTitle(title) {
+// Titolo intelligente: per Disney accorcia sempre il sottotitolo;
+// per Marvel e Star Wars tiene il sottotitolo quando è un film specifico (es. Spider-Man: Homecoming, Captain America: Civil War),
+// ma accorcia eccezioni come "X-Men: Giorni di un futuro passato" -> "X-Men".
+function getShortTitle(title, categoryKey = 'disney_pixar') {
   if (!title) return '';
-  let short = title.split(/\s*[:\-–—]\s*/)[0].trim();
-  if (short.length < 3) short = title;
+  const clean = title.trim();
+
+  if (categoryKey === 'marvel') {
+    if (/^x-men\b/i.test(clean)) return 'X-Men';
+    if (/^solo\b/i.test(clean)) return 'Solo';
+    // Tiene tutto il titolo specifico (es. Spider-Man: Homecoming, Captain America: Civil War, Avengers: Endgame)
+    return clean;
+  }
+
+  if (categoryKey === 'star_wars') {
+    // Toglie eventuali prefissi tipo "Star Wars: Episodio IV -" e tiene la parte riconoscibile
+    return clean.replace(/^star wars\s*[:\-–—]\s*/i, '').trim() || clean;
+  }
+
+  let short = clean.split(/\s*[:\-–—]\s*/)[0].trim();
+  if (short.length < 3) short = clean;
   return short;
 }
 
@@ -184,7 +201,8 @@ async function fetchRandomMovie(categoryKey = 'disney_pixar', difficulty = 'medi
       imageUrl = `https://image.tmdb.org/t/p/w1280${chosen.file_path}`;
     }
 
-    const shortTitle = getShortTitle(movie.title);
+    // Usa queryTitle per Marvel/Star Wars se è più pulito, altrimenti movie.title formattato da getShortTitle
+    const shortTitle = getShortTitle(categoryKey === 'disney_pixar' ? movie.title : queryTitle, categoryKey);
 
     return {
       id: movie.id,
@@ -254,6 +272,10 @@ function sanitizeRoom(room, playerId) {
           imageUrl: room.currentMovie.imageUrl,
           cropX: room.currentMovie.cropX,
           cropY: room.currentMovie.cropY,
+          // Soluzione in base64 solo per verifica istantanea a 0ms lato client (anti-lag)
+          solutionB64: room.state === 'playing'
+            ? Buffer.from(room.currentMovie.shortTitle || room.currentMovie.title, 'utf8').toString('base64')
+            : null,
           titleMask: buildTitleMask(
             room.currentMovie.shortTitle || room.currentMovie.title,
             room.currentMovie.hintOrder || [],
@@ -396,7 +418,6 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { skipped: everyoneSkipped, room: sanitizeRoom(room, playerId) });
     }
 
-    // Controllo istantaneo di UNA singola lettera in una posizione precisa (senza premere Invio!)
     if (req.method === 'POST' && url.pathname === '/api/check-char') {
       const { code, playerId, index, char } = await readJson(req);
       const room = rooms.get((code || '').trim().toUpperCase());
@@ -421,7 +442,6 @@ const server = http.createServer(async (req, res) => {
         matchedSet.add(idx);
         player.matchedIndices = Array.from(matchedSet);
 
-        // Controlla se tutte le lettere (tra verdi e gialle) sono ora complete!
         const elapsed = room.roundStartedAt ? Math.max(0, Date.now() - room.roundStartedAt) : 0;
         const revealedSet = getTimedHintSet(room.currentMovie.hintOrder || [], elapsed);
         let allComplete = true;
