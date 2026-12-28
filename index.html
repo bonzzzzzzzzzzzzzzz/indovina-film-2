@@ -29,9 +29,6 @@
     .opt-btn::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s ease; z-index: -1; }
     .opt-btn:hover::before, .opt-btn.active::before { opacity: 1; }
     .opt-btn:hover, .opt-btn.active { color: #fff; transform: scale(1.03); }
-    .opt-btn::after { content: ""; position: absolute; top: 0; left: -120%; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.38), transparent); transform: skewX(-20deg); z-index: -1; }
-    .opt-btn:hover::after { animation: sheenSweep 0.75s ease forwards; }
-    @keyframes sheenSweep { to { left: 140%; } }
     .opt-marvel::before { background: linear-gradient(135deg, #991b1b, #e11d48, #7f1d1d); }
     .opt-marvel:hover, .opt-marvel.active { border-color: #f43f5e; box-shadow: 0 0 18px rgba(225, 29, 72, 0.55); }
     .opt-disney::before { background: linear-gradient(135deg, #1d4ed8, #06b6d4, #1e3a8a); }
@@ -39,11 +36,11 @@
     .opt-starwars::before { background: linear-gradient(135deg, #1c1917, #854d0e, #ca8a04); }
     .opt-starwars:hover, .opt-starwars.active { border-color: #facc15; box-shadow: 0 0 18px rgba(250, 204, 21, 0.55); color: #fef08a; }
     .opt-easy::before { background: linear-gradient(135deg, #15803d, #22c55e); }
-    .opt-easy:hover, .opt-easy.active { border-color: #4ade80; box-shadow: 0 0 18px rgba(34, 197, 94, 0.55); }
+    .opt-easy:hover, .opt-easy.active { border-color: #4ade80; }
     .opt-medium::before { background: linear-gradient(135deg, #a16207, #eab308); }
-    .opt-medium:hover, .opt-medium.active { border-color: #facc15; box-shadow: 0 0 18px rgba(234, 179, 8, 0.55); }
+    .opt-medium:hover, .opt-medium.active { border-color: #facc15; }
     .opt-hard::before { background: linear-gradient(135deg, #991b1b, #ef4444); }
-    .opt-hard:hover, .opt-hard.active { border-color: #f87171; box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
+    .opt-hard:hover, .opt-hard.active { border-color: #f87171; }
     .opt-round::before { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
     .opt-round:hover, .opt-round.active { border-color: #818cf8; }
     .opt-blur::before { background: linear-gradient(135deg, #334155, #6366f1); }
@@ -82,6 +79,13 @@
     .letter-back.matched-back { transform: rotateY(180deg); background: #14532d; border: 1.5px solid #4ade80; color: #86efac; box-shadow: 0 0 12px rgba(74, 222, 128, 0.65); }
     .letter-sep { display: flex; align-items: center; justify-content: center; min-width: 10px; font-weight: 800; color: #94a3b8; font-size: 1rem; }
 
+    /* Scrittura libera con elenco suggerimenti (Difficoltà: Difficile) */
+    .free-wrap { position: relative; margin-top: 12px; }
+    .suggestions-list { position: relative; margin-top: 4px; background: #0f1115; border: 1px solid #334155; border-radius: 10px; max-height: 190px; overflow-y: auto; z-index: 20; }
+    .suggestion-item { padding: 10px 12px; cursor: pointer; font-size: 0.94rem; border-bottom: 1px solid #1e293b; color: #e2e8f0; transition: background 0.15s; }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover { background: #312e81; color: #fff; }
+
     .podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 18px 0 20px; min-height: 170px; }
     .podium-col { flex: 1; max-width: 130px; display: flex; flex-direction: column; align-items: center; animation: cardIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .podium-col.first { animation-delay: 0.25s; } .podium-col.second { animation-delay: 0.12s; } .podium-col.third { animation-delay: 0.02s; }
@@ -114,7 +118,7 @@
   <div class="app">
     <div id="homeView" class="card">
       <h1>🎬 Indovina il Film</h1>
-      <p class="sub">Scrivi direttamente nelle caselle: le lettere giuste diventano subito verdi!</p>
+      <p class="sub">Facile: caselle + img medie · Medio: caselle + img difficili · Difficile: scrittura libera</p>
       <input id="playerName" type="text" placeholder="Il tuo nome" maxlength="20" />
 
       <div class="label">Categoria</div>
@@ -184,7 +188,14 @@
           </div>
         </div>
 
-        <div id="wordBoxes" class="word-boxes-wrap" title="Scrivi le lettere con la tastiera"></div>
+        <!-- Scrittura a caselle (Facile / Medio) -->
+        <div id="wordBoxes" class="word-boxes-wrap hidden" title="Scrivi le lettere con la tastiera"></div>
+
+        <!-- Scrittura libera con suggerimenti (Difficile) -->
+        <div id="freeGuessWrap" class="free-wrap hidden">
+          <input id="freeGuessInput" type="text" placeholder="Scrivi il titolo del film..." autocomplete="off" style="margin-bottom:4px;" />
+          <div id="suggestionsList" class="suggestions-list hidden"></div>
+        </div>
 
         <div id="revealBox" class="hidden" style="margin-top:10px; text-align:center;">
           <div id="revealLabel" style="color:#94a3b8; font-size:0.85rem;">Il film era:</div>
@@ -192,7 +203,7 @@
         </div>
 
         <button id="skipBtn" type="button" class="skip-btn hidden">Salta film (0/1)</button>
-        <div id="playMsg" class="msg" style="margin-top:8px;">Scrivi direttamente con la tastiera (niente Invio!)</div>
+        <div id="playMsg" class="msg" style="margin-top:8px;"></div>
         <button id="nextRoundBtn" class="hidden" style="margin-top:10px;">Prossimo round</button>
       </div>
 
@@ -216,10 +227,7 @@
     let state = {
       playerId: null, code: null, room: null, pollTimer: null, lastImg: '',
       tileOrder: [], tileEls: [], lastMaskLen: 0,
-      wrongFlashIdx: {},
-      localMatched: {},   // Lettere indovinate istantaneamente lato client (0ms delay!)
-      solutionChars: [],  // Caratteri del titolo per controllo istantaneo 0ms
-      cursorIdx: -1,
+      wrongFlashIdx: {}, localMatched: {}, solutionChars: [], cursorIdx: -1,
       selectedCategory: 'marvel', selectedDifficulty: 'medium', selectedRounds: 10, selectedMode: 'blur'
     };
 
@@ -234,9 +242,7 @@
       try {
         const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
         return Array.from(new TextDecoder().decode(bytes));
-      } catch (_) {
-        return [];
-      }
+      } catch (_) { return []; }
     }
 
     function bindOptGroup(groupId, onSelect) {
@@ -265,24 +271,76 @@
     $('lobbyBackBtn').onclick = goBackHome;
     $('endBackBtn').onclick = goBackHome;
 
+    // --- Logica suggerimenti scrittura libera (Difficoltà: Difficile) ---
+    function updateSuggestions() {
+      const listEl = $('suggestionsList');
+      const val = normalizeChar($('freeGuessInput').value.trim());
+      const all = (state.room && state.room.suggestions) ? state.room.suggestions : [];
+      if (!val) {
+        listEl.innerHTML = '';
+        listEl.classList.add('hidden');
+        return;
+      }
+      const matches = all.filter(title => normalizeChar(title).includes(val)).slice(0, 6);
+      if (!matches.length) {
+        listEl.innerHTML = '';
+        listEl.classList.add('hidden');
+        return;
+      }
+      listEl.innerHTML = matches.map(title => `<div class="suggestion-item" data-title="${title.replace(/"/g, '&quot;')}">${title}</div>`).join('');
+      listEl.classList.remove('hidden');
+      listEl.querySelectorAll('.suggestion-item').forEach(el => {
+        el.onclick = () => {
+          const chosen = el.dataset.title;
+          $('freeGuessInput').value = chosen;
+          listEl.classList.add('hidden');
+          submitFreeGuess(chosen);
+        };
+      });
+    }
+
+    async function submitFreeGuess(text) {
+      const guess = (text || $('freeGuessInput').value).trim();
+      if (!guess) return;
+      try {
+        const data = await api('/api/guess-free', { code: state.code, playerId: state.playerId, guess });
+        if (data.correct) {
+          $('freeGuessInput').value = '';
+          $('suggestionsList').classList.add('hidden');
+          $('playMsg').className = 'msg ok';
+          $('playMsg').textContent = `Esatto! +${data.points} punti 🎉`;
+          showCorrectFx(data.points);
+        } else {
+          $('playMsg').className = 'msg err';
+          $('playMsg').textContent = 'Non è questo film, riprova!';
+        }
+        render(data.room);
+      } catch (_) {}
+    }
+
+    $('freeGuessInput').addEventListener('input', updateSuggestions);
+    $('freeGuessInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitFreeGuess();
+      }
+    });
+
+    // --- Logica scrittura a caselle istantanea (Facile / Medio) ---
     function isSlotFilled(maskItem) {
       return maskItem.type !== 'blank' || Boolean(state.localMatched[maskItem.idx]);
     }
 
     function getFirstBlankIdx(mask, fromIdx = 0) {
       if (!mask) return -1;
-      for (let i = fromIdx; i < mask.length; i++) {
-        if (!isSlotFilled(mask[i])) return mask[i].idx;
-      }
-      for (let i = 0; i < mask.length; i++) {
-        if (!isSlotFilled(mask[i])) return mask[i].idx;
-      }
+      for (let i = fromIdx; i < mask.length; i++) if (!isSlotFilled(mask[i])) return mask[i].idx;
+      for (let i = 0; i < mask.length; i++) if (!isSlotFilled(mask[i])) return mask[i].idx;
       return -1;
     }
 
-    // Scrittura diretta da tastiera con feedback ISTANTANEO a 0ms!
     document.addEventListener('keydown', (e) => {
       if (!state.room || state.room.state !== 'playing') return;
+      if (state.room.difficulty === 'hard') return;
       if (!state.room.me || state.room.me.guessedThisRound) return;
       if (e.target.tagName === 'INPUT') return;
 
@@ -317,7 +375,6 @@
       const typedChar = e.key.toUpperCase();
       const targetChar = state.solutionChars[targetIdx];
 
-      // 1. Controllo ISTANTANEO lato client (0 millisecondi di delay!)
       if (targetChar && normalizeChar(typedChar) === normalizeChar(targetChar)) {
         delete state.wrongFlashIdx[targetIdx];
         state.localMatched[targetIdx] = targetChar.toUpperCase();
@@ -332,12 +389,8 @@
         }, 450);
       }
 
-      // 2. Conferma al server in background (non rallenta la digitazione!)
       api('/api/check-char', {
-        code: state.code,
-        playerId: state.playerId,
-        index: targetIdx,
-        char: typedChar
+        code: state.code, playerId: state.playerId, index: targetIdx, char: typedChar
       }).then(data => {
         if (data.completed) {
           $('playMsg').className = 'msg ok';
@@ -391,9 +444,7 @@
         buildWordBoxes(mask);
       }
       const curItem = mask.find(m => m.idx === state.cursorIdx);
-      if (!curItem || isSlotFilled(curItem)) {
-        state.cursorIdx = getFirstBlankIdx(mask, 0);
-      }
+      if (!curItem || isSlotFilled(curItem)) state.cursorIdx = getFirstBlankIdx(mask, 0);
 
       $('wordBoxes').querySelectorAll('.letter-slot').forEach(slot => {
         const idx = Number(slot.dataset.idx);
@@ -560,6 +611,7 @@
     function render(room) {
       state.room = room;
       const isHost = room.hostId === state.playerId;
+      const isHard = room.difficulty === 'hard';
       const diffLabels = { easy: 'Facile', medium: 'Medio', hard: 'Difficile' };
       const modeLabels = { blur: 'Con sfocatura', pixel: 'Pixel', clear: 'Nitida' };
       $('topCode').textContent = room.code;
@@ -588,21 +640,25 @@
         if (state.lastImg !== room.movie.imageUrl) {
           state.lastImg = room.movie.imageUrl;
           img.src = room.movie.imageUrl;
-          $('playMsg').className = 'msg';
-          $('playMsg').textContent = 'Scrivi direttamente con la tastiera (niente Invio!)';
           $('fxCorrect').classList.add('hidden');
           state.wrongFlashIdx = {};
           state.localMatched = {};
-          state.solutionChars = decodeSolution(room.movie.solutionB64);
-          state.cursorIdx = getFirstBlankIdx(room.movie.titleMask, 0);
+          state.solutionChars = isHard ? [] : decodeSolution(room.movie.solutionB64);
+          state.cursorIdx = isHard ? -1 : getFirstBlankIdx(room.movie.titleMask, 0);
+          $('freeGuessInput').value = '';
+          $('suggestionsList').classList.add('hidden');
+          $('playMsg').className = 'msg';
+          $('playMsg').textContent = isHard
+            ? 'Scrivi il titolo e scegli dai suggerimenti'
+            : 'Scrivi direttamente con la tastiera (niente Invio!)';
           buildTileGrid(room.movie.imageUrl);
-          buildWordBoxes(room.movie.titleMask || []);
-        } else if (room.movie.solutionB64 && !state.solutionChars.length) {
+          if (!isHard) buildWordBoxes(room.movie.titleMask || []);
+        } else if (!isHard && room.movie.solutionB64 && !state.solutionChars.length) {
           state.solutionChars = decodeSolution(room.movie.solutionB64);
         }
 
         img.style.objectPosition = `${room.movie.cropX}% ${room.movie.cropY}%`;
-        updateWordBoxes(room.movie.titleMask || []);
+        if (!isHard) updateWordBoxes(room.movie.titleMask || []);
 
         const revealSec = room.blurDurationSec || 22, e = room.elapsedSec || 0;
         const isFullyShown = room.state === 'reveal' || (room.me && room.me.guessedThisRound);
@@ -640,7 +696,8 @@
         }
 
         const canGuess = room.state === 'playing' && room.me && !room.me.guessedThisRound;
-        $('wordBoxes').classList.toggle('hidden', !canGuess);
+        $('wordBoxes').classList.toggle('hidden', !canGuess || isHard);
+        $('freeGuessWrap').classList.toggle('hidden', !canGuess || !isHard);
         $('skipBtn').classList.toggle('hidden', !canGuess);
 
         const skipBtn = $('skipBtn');
